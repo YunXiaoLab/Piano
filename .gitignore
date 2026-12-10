@@ -1,0 +1,17 @@
+node_modules/
+coverage/
+
+# Local queue uploads, generated attempts and runtime logs
+queue/*
+!queue/README.md
+songs/.staging_*/
+*.log
+*.tmp
+
+# Local configuration and preview artifacts
+.env
+.env.*
+!.env.example
+/.preview-*
+.DS_Store
+Thumbs.db

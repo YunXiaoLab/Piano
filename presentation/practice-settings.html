@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cài đặt luyện đàn</title>
+  <link rel="stylesheet" href="song-components.css">
+</head>
+<body>
+  <section class="song-component song-stack" data-component="practice-settings" aria-label="Cài đặt luyện đàn">
+    <div class="song-row">
+      <label>Tempo
+        <input type="range" name="bpm" data-setting="bpm" min="35" max="180" value="80" aria-label="Tốc độ BPM">
+        <span><output data-field="bpm">80</output> BPM</span>
+      </label>
+      <label>Âm lượng
+        <input type="range" name="volume" data-setting="volume" min="0" max="100" value="85" aria-label="Âm lượng phần trăm">
+        <span><output data-field="volume">85</output>%</span>
+      </label>
+    </div>
+    <div class="song-row">
+      <label><input type="checkbox" name="loop" data-setting="loop"> Lặp đoạn</label>
+      <label title="Tô màu và tự đưa nốt cần đánh vào vùng nhìn thấy"><input type="checkbox" name="hints" data-setting="hints" checked> Gợi ý phím</label>
+      <label><input type="checkbox" name="note-labels" data-setting="note-labels" checked> Tên nốt</label>
+      <label><input type="checkbox" name="rallentando" data-setting="rallentando"> Chậm dần ở cuối</label>
+    </div>
+  </section>
+</body>
+</html>

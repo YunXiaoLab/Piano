@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Điều khiển bài đàn</title>
+  <link rel="stylesheet" href="song-components.css">
+</head>
+<body>
+  <section class="song-component song-stack" data-component="playback-controls" aria-label="Điều khiển bài đàn">
+    <div class="song-row">
+      <button class="song-primary" type="button" data-action="listen-both" disabled>▶ Nghe hai tay</button>
+      <button type="button" data-action="listen-right" disabled>▶ Nghe tay phải</button>
+      <button type="button" data-action="listen-left" disabled>▶ Nghe tay trái</button>
+      <button type="button" data-action="listen-melody" hidden>▶ Nghe giai điệu</button>
+      <button type="button" data-action="pause" hidden>Tạm dừng</button>
+      <button type="button" data-action="practice" disabled>Luyện từng nốt</button>
+      <button type="button" data-action="stop" disabled>■ Dừng</button>
+      <button type="button" data-action="free-play">Chơi tự do</button>
+      <button type="button" data-action="test-audio">Thử âm thanh</button>
+    </div>
+    <label class="song-seek" hidden data-field="seek-control">Vị trí nghe
+      <input type="range" name="seek" data-setting="seek" min="0" max="1000" value="0" aria-label="Vị trí nghe trong đoạn">
+      <output data-field="playback-time">0:00 / 0:00</output>
+    </label>
+    <p class="song-muted" data-field="audio-status" role="status" hidden></p>
+  </section>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Piano Lab · Thêm nhạc</title>
+  <link rel="stylesheet" href="client/app.css">
+  <link rel="stylesheet" href="presentation/song-components.css">
+  <link rel="stylesheet" href="presentation/keyboard.css">
+  <link rel="stylesheet" href="client/lesson.css">
+  <link rel="stylesheet" href="client/responsive.css">
+  <script src="utils/piano-keys.js" defer></script>
+  <script src="utils/piano-audio.js" defer></script>
+  <script src="utils/lesson-engine.js" defer></script>
+  <script src="utils/song-player.js" defer></script>
+  <script src="presentation/keyboard.js" defer></script>
+  <script src="client/practice-store.js" defer></script>
+  <script src="client/lesson.js" defer></script>
+  <script src="client/app.js" defer></script>
+</head>
+<body data-view="import">
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Piano Lab"><span class="brand-icon">▥</span><span>piano<span class="brand-dot">.</span>lab<small>GÓC NHẠC CỦA BẠN</small></span></a>
+    <div class="nav-label">KHÔNG GIAN LÀM NHẠC</div>
+    <nav aria-label="Điều hướng chính">
+      <button data-view="library"><span>▦</span>Thư viện bài hát <b id="library-count">3</b></button>
+      <button data-view="practice"><span>♬</span>Học đàn</button>
+      <button class="active" data-view="import"><span>＋</span>Thêm nhạc</button>
+      <button data-view="queue"><span>≋</span>Hàng chờ <b id="queue-count">0</b></button>
+    </nav>
+    <div class="sidebar-bottom"><span class="local-light"></span> Chạy trên máy của bạn<small>File nguồn và dữ liệu lưu tại đây.</small></div>
+  </aside>
+  <main>
+    <header class="topbar"><div>Piano Lab <span>/</span> <b id="breadcrumb">Thêm nhạc</b></div><span class="cli-state" id="cli-state">Đang kết nối…</span></header>
+    <div id="connection-warning" class="banner" role="alert" hidden></div>
+    <section class="page-heading">
+      <div><span class="eyebrow">TỪ PHỔ NHẠC ĐẾN PHÍM ĐÀN</span><h1 id="page-title">Thêm một bài nhạc mới</h1><p id="page-description">Đưa bản nhạc của bạn vào đây. Để Codex chuẩn bị phần còn lại.</p></div>
+      <button class="button secondary" id="generate-all" type="button" disabled>Sinh tất cả bài đang chờ <span>↗</span></button>
+    </section>
+
+    <section class="workbench" id="workbench">
+      <form class="panel upload-panel" id="import-form">
+        <div class="panel-title"><span class="step-number">01</span><div><h2>Thêm file nguồn</h2><p>Một lần tải lên tương ứng một phiên bản bài hát.</p></div></div>
+        <input type="file" id="source-files" accept=".pdf,.png,.jpg,.jpeg,.webp,.mid,.midi,.musicxml,.xml,.mxl,.mp3,.wav,.flac,.m4a" multiple hidden>
+        <button class="dropzone" id="dropzone" type="button">
+          <span class="sheet-icon" aria-hidden="true">♫</span>
+          <strong>Kéo thả bản nhạc vào đây</strong>
+          <span>hoặc <em>chọn file từ máy tính</em></span>
+          <small>PDF · Ảnh phổ nhạc · MIDI · MusicXML · Âm thanh<br>Tối đa 128 MB/file · 50 file/bài</small>
+        </button>
+        <ul class="file-list" id="selected-files" aria-label="File đã chọn"></ul>
+        <div class="form-grid">
+          <label class="full">Tên bài hát <span class="required">*</span><input id="song-title" name="title" placeholder="Ví dụ: Bầu trời mới" required maxlength="200"></label>
+          <label>Nghệ sĩ<input name="artist" placeholder="Tên nghệ sĩ" maxlength="200"></label>
+          <label>Phiên bản<input name="variant" placeholder="Ví dụ: Piano dễ · Tay phải" maxlength="200"></label>
+          <label class="full">Ghi chú cho Codex <span class="optional">Tùy chọn</span><textarea name="notes" rows="3" maxlength="10000" placeholder="Ví dụ: Chỉ lấy ô nhịp 1–16, giữ nguyên cao độ, tách riêng hai tay…"></textarea></label>
+        </div>
+        <div class="upload-status" id="upload-status" hidden><div><span id="upload-label">Đang tải file…</span><span id="upload-percent">0%</span></div><progress id="upload-progress" max="100" value="0" aria-label="Tiến độ tải file nguồn"></progress></div>
+        <p id="form-message" class="form-message" role="status"></p>
+        <div class="form-footer"><span>File được lưu trước khi sinh dữ liệu.</span><button class="button primary" type="submit" id="upload-button">Thêm vào hàng chờ <span>→</span></button></div>
+      </form>
+
+      <section class="panel queue-panel" id="queue-panel">
+        <div class="panel-title"><span class="step-number">02</span><div><h2>Hàng chờ của bạn <span class="count-badge" id="list-count">0</span></h2><p>Chọn bài để xem tiến trình chi tiết.</p></div><span class="live-label" id="live-label">● LIVE</span></div>
+        <div class="queue-list" id="queue-list"><div class="empty-state"><span>≋</span><strong>Chưa có bài trong hàng chờ</strong><p>Thêm file nguồn để bắt đầu.</p></div></div>
+      </section>
+
+      <section class="panel detail-panel" id="detail-panel">
+        <div class="detail-empty" id="detail-empty"><span>⌁</span><h2>Mỗi nốt nhạc, một bước rõ ràng</h2><p>Tiến trình đọc nguồn, chạy công cụ và tạo dữ liệu<br>sẽ hiện ở đây khi bạn bắt đầu.</p></div>
+        <div id="job-detail" hidden>
+          <div class="detail-heading"><div><span class="eyebrow">TIẾN TRÌNH XỬ LÝ</span><h2 id="detail-title"></h2></div><span id="detail-status" class="badge"></span></div>
+          <ol class="pipeline" id="pipeline" aria-label="Các giai đoạn xử lý"><li data-step="upload">Tải nguồn</li><li data-step="queue">Hàng chờ</li><li data-step="generate">Codex</li><li data-step="validate">Kiểm tra</li><li data-step="done">Thư viện</li></ol>
+          <div class="detail-meta"><span id="detail-files"></span><span id="detail-time"></span></div>
+          <div class="job-actions"><button class="button primary" id="start-job" type="button">Sinh dữ liệu <span>↗</span></button><button class="button secondary" id="cancel-job" type="button">Hủy tác vụ</button><button class="button secondary" id="open-result" type="button" hidden>Xem bài trong thư viện →</button></div>
+          <p class="job-error" id="job-error" role="alert" hidden></p>
+          <div class="log-toolbar"><span><i class="activity-dot"></i> Hoạt động từ Codex</span><label><input type="checkbox" id="auto-scroll" checked> Tự cuộn</label></div>
+          <div class="activity-log" id="activity-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <details class="source-details"><summary>File nguồn & vị trí lưu</summary><div id="source-details"></div></details>
+        </div>
+      </section>
+    </section>
+
+    <section id="library-view" hidden>
+      <div class="library-toolbar">
+        <label><span>Tìm bài</span><input type="search" id="library-search" placeholder="Tên bài hoặc nghệ sĩ…"></label>
+        <label class="library-filter-label"><span>Lọc</span><select id="library-filter"><option value="all">Tất cả phiên bản</option><option value="recent">Đã luyện gần đây</option><option value="review">Cần đối chiếu</option></select></label>
+        <span id="library-summary"></span>
+        <button class="button secondary" id="free-piano" type="button">Piano tự do ♬</button>
+      </div>
+      <div class="library-grid" id="library-grid"></div>
+    </section>
+
+    <section id="practice-view" hidden aria-label="Trang học đàn">
+      <div class="lesson-empty panel" id="lesson-empty"><span>♬</span><h2>Chọn một bài để bắt đầu</h2><p>Luyện theo từng nốt, nghe bản mẫu hoặc chơi tự do trên 61 phím đàn.</p><div><button class="button primary" type="button" data-lesson-action="choose-song">Chọn bài trong thư viện →</button><button class="button secondary" type="button" data-lesson-action="free-standalone">Chơi piano tự do</button></div></div>
+      <div class="lesson-loading panel" id="lesson-loading" role="status" hidden>Đang tải dữ liệu và bàn phím…</div>
+      <div class="banner" id="lesson-error" role="alert" hidden></div>
+      <div id="lesson-content" hidden>
+        <div class="lesson-navigation"><button class="button secondary" type="button" data-lesson-action="choose-song">← Đổi bài</button><span class="lesson-session" id="lesson-session">Tiến trình được lưu trên trình duyệt này</span></div>
+        <div class="lesson-top"><div data-slot="song-info"></div><div data-slot="section-selector"></div></div>
+        <div data-slot="playback-controls"></div>
+        <div class="lesson-workspace"><div data-slot="practice-status"></div><div data-slot="practice-settings"></div></div>
+        <div class="lesson-keyboard-wrap"><div data-slot="keyboard"></div><div class="keyboard-legend"><span><i class="target-dot"></i>Nốt cần đánh</span><span><i class="playing-dot"></i>Đang phát</span><span><i class="correct-dot"></i>Đúng</span><span><i class="wrong-dot"></i>Sai</span><span class="keyboard-help"><span class="computer-help">A W S E… để chơi · [ / ] chuyển quãng tám · kéo thanh dưới đàn để xem phím khác</span><span class="touch-help">Bật Gợi ý phím để đàn tự dịch theo nốt. Vuốt ngang hoặc kéo thanh dưới đàn; bấm Về nốt gợi ý để quay lại.</span></span></div></div>
+        <details class="panel lesson-source" id="lesson-source"><summary>Phổ nhạc gốc & ghi chú đối chiếu</summary><div id="lesson-source-content"></div></details>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="song-dialog"><div class="dialog-heading"><span class="eyebrow">THƯ VIỆN BÀI HÁT</span><button type="button" id="close-dialog" aria-label="Đóng">×</button></div><div id="song-preview"></div></dialog>
+</body>
+</html>

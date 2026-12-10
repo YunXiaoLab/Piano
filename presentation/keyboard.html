@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Piano · 61 phím</title>
+  <link rel="stylesheet" href="keyboard.css">
+  <script src="../utils/piano-keys.js" defer></script>
+  <script src="../utils/piano-audio.js" defer></script>
+  <script src="keyboard.js" defer></script>
+</head>
+<body>
+  <div class="piano" data-piano>
+    <div class="piano__controls">
+      <button type="button" data-focus-target hidden title="Đưa nốt cần đánh về giữa bàn phím">Về nốt gợi ý</button>
+      <button type="button" data-octave-down title="Hạ một quãng tám (phím [)" aria-label="Hạ một quãng tám">−8</button>
+      <span class="piano__range" data-computer-range title="Phạm vi nốt chơi bằng bàn phím máy tính"></span>
+      <button type="button" data-octave-up title="Tăng một quãng tám (phím ])" aria-label="Tăng một quãng tám">+8</button>
+    </div>
+    <div class="piano__viewport" data-viewport>
+      <div class="piano__keys" data-keys role="group" aria-label="Bàn phím piano 61 phím"></div>
+    </div>
+    <input class="piano__scroll" data-scroll type="range" min="0" max="1000" value="0" aria-label="Kéo ngang bàn phím đàn">
+    <span class="piano__status" data-status role="status" aria-live="polite"></span>
+  </div>
+</body>
+</html>

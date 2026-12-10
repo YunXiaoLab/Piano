@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trạng thái luyện đàn</title>
+  <link rel="stylesheet" href="song-components.css">
+</head>
+<body>
+  <section class="song-component song-stack" data-component="practice-status" aria-label="Trạng thái luyện đàn">
+    <div class="song-row song-muted">
+      <span class="song-grow" data-field="mode">Sẵn sàng</span>
+      <span>Ô nhịp <span data-field="measure">—</span></span>
+      <span><span data-field="note-index">0</span> / <span data-field="note-total">0</span> nốt</span>
+    </div>
+    <div>
+      <div class="song-note" data-field="current-note" aria-label="Nốt hiện tại">—</div>
+      <p data-field="lyric" hidden></p>
+      <p class="song-muted" data-field="feedback" role="status">Chọn bài và đoạn để bắt đầu luyện.</p>
+    </div>
+    <progress data-field="progress" value="0" max="100" aria-label="Tiến độ đoạn luyện"></progress>
+    <ol class="song-upcoming" data-field="upcoming" aria-label="Các nốt sắp tới"></ol>
+    <div class="song-row">
+      <button type="button" data-action="previous-note" disabled>← Nốt trước</button>
+      <button type="button" data-action="next-note" disabled>Nốt sau →</button>
+      <button type="button" data-action="restart" disabled>↻ Từ đầu đoạn</button>
+    </div>
+    <dl class="song-stats">
+      <div><dt>Đúng</dt><dd data-field="correct">0</dd></div>
+      <div><dt>Sai</dt><dd data-field="wrong">0</dd></div>
+      <div><dt>Hoàn thành</dt><dd><span data-field="passes">0</span> lượt</dd></div>
+    </dl>
+    <div class="song-completion" data-field="completion" hidden>
+      <strong>Đã đi hết đoạn luyện</strong>
+      <p>Độ chính xác khi nhấn nốt: <b data-field="accuracy">—</b></p>
+      <div class="song-row"><button type="button" data-action="repeat-practice">Luyện lại đoạn</button><button type="button" data-action="next-section">Đoạn tiếp →</button></div>
+    </div>
+  </section>
+</body>
+</html>
