@@ -24,7 +24,7 @@ function setup() {
   screen.active = true; screen.player = { state: 'idle' };
   screen.keyboard = { flash() {} };
   screen.field = name => {
-    if (!fields.has(name)) fields.set(name, { textContent: '', style: { setProperty() {} } });
+    if (!fields.has(name)) fields.set(name, { textContent: '', dataset: {}, style: { setProperty() {} } });
     return fields.get(name);
   };
   screen.text = (name, value) => { screen.field(name).textContent = value; };
@@ -41,12 +41,15 @@ test('lesson screen paints hold progress, retries early release and requires re-
   const { screen, step, fields, frames, messages } = setup();
   screen.hit(60); step(500);
   assert.equal(fields.get('hold-progress').value, 50);
+  assert.equal(fields.get('hold-guide').dataset.holdState, 'holding');
   assert.equal(screen.engine.index, 0);
   screen.release({ midi: 60, cancelled: false });
   assert.equal(screen.engine.wrong, 1); assert.match(messages.at(-1), /hơi sớm/);
+  assert.equal(fields.get('hold-guide').dataset.holdState, 'idle');
   assert.equal(frames.size, 0);
   screen.hit(60); step(1000);
   assert.match(fields.get('hold-instruction').textContent, /Thả phím/);
+  assert.equal(fields.get('hold-guide').dataset.holdState, 'ready');
   assert.equal(screen.engine.index, 0);
   screen.release({ midi: 60, cancelled: false });
   assert.equal(screen.engine.index, 1); assert.equal(screen.engine.correct, 1);

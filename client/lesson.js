@@ -235,6 +235,7 @@
       const state = this.engine.updateHold(performance.now(), this.settings.bpm);
       this.field('hold-progress').value = state.progress * 100;
       this.field('hold-guide').style.setProperty('--hold-progress', state.progress);
+      this.field('hold-guide').dataset.holdState = state.progress >= 1 ? 'ready' : 'holding';
       const instruction = state.progress >= 1 ? 'Thả phím · Đã giữ đủ!' : `Đang giữ · Còn ${state.remaining.toFixed(1)} giây`;
       // Chỉ thông báo bằng trình đọc màn hình khi trạng thái thay đổi.
       const label = this.field('hold-instruction');
@@ -250,6 +251,7 @@
       const events = this.engine.sequence.slice(this.engine.index, this.engine.index + 6);
       this.field('hold-tiles').innerHTML = events.map((event, index) => `<div class="song-hold-tile" ${index === 0 ? 'aria-current="step"' : ''}><b>${escape(noteName(event.target))}</b><span class="song-hold-track" style="height:${Math.min(160, Math.max(16, event.durationBeats * 32))}px"><span></span></span><small>${escape(event.durationBeats)} phách</small></div>`).join('');
       if (!this.engine.hold) {
+        this.field('hold-guide').dataset.holdState = 'idle';
         this.field('hold-progress').value = 0;
         this.field('hold-guide').style.setProperty('--hold-progress', 0);
         this.text('hold-instruction', `Nhấn và giữ ${noteName(events[0].target)} · ${(events[0].durationBeats * 60 / this.settings.bpm).toFixed(1)} giây`);
