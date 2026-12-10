@@ -213,7 +213,7 @@
       const result = this.engine.hit(midi, performance.now());
       if (result.holding) {
         this.practiced = true;
-        this.feedback(`Giữ ${noteName(midi)} đến khi thanh đầy rồi thả phím.`);
+        this.feedback(`Giữ ${noteName(midi)} đến khi vệt sáng phủ đầy phím và hiện “Thả”.`);
         this.renderHold(); this.animateHold(); return;
       }
       this.applyHitResult(midi, result);
@@ -228,35 +228,18 @@
     cancelHold() {
       cancelAnimationFrame(this.holdFrame);
       this.engine?.cancelHold();
+      this.keyboard?.setHoldProgress(null);
     }
     animateHold() {
       cancelAnimationFrame(this.holdFrame);
       if (!this.engine?.hold || !this.active) return;
       const state = this.engine.updateHold(performance.now(), this.settings.bpm);
-      this.field('hold-progress').value = state.progress * 100;
-      this.field('hold-guide').style.setProperty('--hold-progress', state.progress);
-      this.field('hold-guide').dataset.holdState = state.progress >= 1 ? 'ready' : 'holding';
-      const instruction = state.progress >= 1 ? 'Thả phím · Đã giữ đủ!' : `Đang giữ · Còn ${state.remaining.toFixed(1)} giây`;
-      // Chỉ thông báo bằng trình đọc màn hình khi trạng thái thay đổi.
-      const label = this.field('hold-instruction');
-      if (state.progress >= 1) { if (label.textContent !== instruction) label.textContent = instruction; }
-      else if (label.textContent !== 'Đang giữ · Chờ thanh đầy') label.textContent = 'Đang giữ · Chờ thanh đầy';
-      this.text('hold-countdown', instruction);
+      this.keyboard.setHoldProgress(this.engine.hold.midi, state.progress);
+      if (state.progress >= 1) this.feedback('Thả phím · Đã giữ đủ!');
       if (state.progress < 1) this.holdFrame = requestAnimationFrame(() => this.animateHold());
     }
     renderHold() {
-      const visible = this.engine?.mode === 'practice' && this.settings['hold-guide'] && this.engine.current && !['loading', 'playing', 'paused'].includes(this.player.state);
-      this.field('hold-guide').hidden = !visible;
-      if (!visible) return;
-      const events = this.engine.sequence.slice(this.engine.index, this.engine.index + 6);
-      this.field('hold-tiles').innerHTML = events.map((event, index) => `<div class="song-hold-tile" ${index === 0 ? 'aria-current="step"' : ''}><b>${escape(noteName(event.target))}</b><span class="song-hold-track" style="height:${Math.min(160, Math.max(16, event.durationBeats * 32))}px"><span></span></span><small>${escape(event.durationBeats)} phách</small></div>`).join('');
-      if (!this.engine.hold) {
-        this.field('hold-guide').dataset.holdState = 'idle';
-        this.field('hold-progress').value = 0;
-        this.field('hold-guide').style.setProperty('--hold-progress', 0);
-        this.text('hold-instruction', `Nhấn và giữ ${noteName(events[0].target)} · ${(events[0].durationBeats * 60 / this.settings.bpm).toFixed(1)} giây`);
-        this.text('hold-countdown', '');
-      }
+      if (!this.engine?.hold) this.keyboard?.setHoldProgress(null);
     }
     applyHitResult(midi, result) {
       if (!result.accepted) return;
@@ -264,7 +247,7 @@
       this.render(); this.keyboard.flash(midi, result.correct);
       this.feedback(result.looped ? 'Hoàn thành một lượt. Tiếp tục lặp đoạn!' : result.completed ? 'Hoàn thành đoạn! Bạn có thể luyện lại hoặc chọn đoạn tiếp.' : result.correct ? 'Đúng rồi, tiếp tục nào.' : `Chưa đúng. Nốt cần đánh: ${noteName(this.engine.current.target)}.`);
       this.save();
-      if (result.early) this.feedback('Thả phím hơi sớm. Giữ lại nốt này đến khi thanh đầy nhé.');
+      if (result.early) this.feedback('Thả phím hơi sớm. Giữ lại đến khi vệt sáng phủ đầy phím nhé.');
     }
     render() {
       if (!this.keyboard) return;

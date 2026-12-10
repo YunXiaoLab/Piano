@@ -24,6 +24,7 @@ function mount(root) {
   let followMidi = null;
   let pendingFocus = false;
   let pendingForce = false;
+  let holdButton = null;
   const displayNote = key => key.note.replace('#', '♯').replace('b', '♭');
 
   function showHeld() {
@@ -137,7 +138,14 @@ function mount(root) {
     const vietnamese = document.createElement('small');
     vietnamese.textContent = key.name;
     label.append(english, vietnamese, document.createElement('kbd'));
-    button.append(label);
+    const hold = document.createElement('span');
+    hold.className = 'piano__hold';
+    hold.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('span');
+    fill.className = 'piano__hold-fill';
+    hold.append(fill);
+    label.className = 'piano__key-label';
+    button.append(hold, label);
     if (key.isBlack) button.style.left = `calc(100% / 36 * ${whiteCount} - 100% / 36 * .31)`;
     else whiteCount++;
     button.addEventListener('pointerdown', event => {
@@ -201,6 +209,19 @@ function mount(root) {
   syncScroll();
   const api = {
     releaseAll,
+    setHoldProgress(midi, progress = 0) {
+      const button = buttons.get(midi);
+      if (holdButton && holdButton !== button) {
+        holdButton.classList.remove('holding', 'hold-ready');
+        holdButton.style.setProperty('--key-hold-progress', 0);
+      }
+      holdButton = button || null;
+      if (!button) return;
+      const value = Math.max(0, Math.min(1, progress));
+      button.classList.add('holding');
+      button.classList.toggle('hold-ready', value >= 1);
+      button.style.setProperty('--key-hold-progress', value);
+    },
     setEnabled(value) { enabled = value; if (!value) releaseAll(); root.setAttribute('aria-disabled', String(!value)); },
     setTargets(notes) {
       buttons.forEach((button, midi) => button.classList.toggle('target', notes.includes(midi)));

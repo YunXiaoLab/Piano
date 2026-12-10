@@ -22,7 +22,8 @@ function setup() {
   );
   screen.settings = { 'hold-guide': true, bpm: 60 };
   screen.active = true; screen.player = { state: 'idle' };
-  screen.keyboard = { flash() {} };
+  const keyHold = { midi: null, progress: 0 };
+  screen.keyboard = { flash() {}, setHoldProgress(midi, progress = 0) { keyHold.midi = midi; keyHold.progress = progress; } };
   screen.field = name => {
     if (!fields.has(name)) fields.set(name, { textContent: '', dataset: {}, style: { setProperty() {} } });
     return fields.get(name);
@@ -34,27 +35,26 @@ function setup() {
     time += milliseconds;
     const callbacks = [...frames.values()]; frames.clear(); callbacks.forEach(callback => callback());
   };
-  return { screen, step, fields, frames, messages };
+  return { screen, step, fields, frames, messages, keyHold };
 }
 
 test('lesson screen paints hold progress, retries early release and requires re-press for repeated pitches', () => {
-  const { screen, step, fields, frames, messages } = setup();
+  const { screen, step, frames, messages, keyHold } = setup();
   screen.hit(60); step(500);
-  assert.equal(fields.get('hold-progress').value, 50);
-  assert.equal(fields.get('hold-guide').dataset.holdState, 'holding');
+  assert.equal(keyHold.midi, 60); assert.equal(keyHold.progress, 0.5);
   assert.equal(screen.engine.index, 0);
   screen.release({ midi: 60, cancelled: false });
   assert.equal(screen.engine.wrong, 1); assert.match(messages.at(-1), /hơi sớm/);
-  assert.equal(fields.get('hold-guide').dataset.holdState, 'idle');
+  assert.equal(keyHold.midi, null);
   assert.equal(frames.size, 0);
   screen.hit(60); step(1000);
-  assert.match(fields.get('hold-instruction').textContent, /Thả phím/);
-  assert.equal(fields.get('hold-guide').dataset.holdState, 'ready');
+  assert.match(messages.at(-1), /Thả phím/);
+  assert.equal(keyHold.progress, 1);
   assert.equal(screen.engine.index, 0);
   screen.release({ midi: 60, cancelled: false });
   assert.equal(screen.engine.index, 1); assert.equal(screen.engine.correct, 1);
   screen.hit(60); step(1000); screen.release({ midi: 60, cancelled: false });
-  assert(screen.engine.complete); assert.equal(fields.get('hold-guide').hidden, true);
+  assert(screen.engine.complete); assert.equal(keyHold.midi, null);
 });
 
 test('interrupted holds stop animation and leave scores unchanged; disabling guide restores immediate hits', () => {

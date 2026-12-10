@@ -23,6 +23,18 @@
     .piano__key.playing { background: #79b4df; color: #142331; }
     .piano__key.correct { background: #85c6a5; color: #183324; }
     .piano__key.wrong { background: #e9a2a2; color: #431515; }
+    .piano__key--white { position: relative; }
+    .piano__key-label { position: relative; z-index: 1; }
+    .piano__hold { display: none; position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0; }
+    .piano__key.holding { background: #253341; color: #fff; }
+    .piano__key.holding kbd { color: #fff; }
+    .piano__key.holding .piano__hold { display: block; }
+    .piano__hold-fill { position: absolute; inset: 0; background: linear-gradient(#125249, #21796b); transform: scaleY(var(--key-hold-progress, 0)); transform-origin: top; }
+    .piano__hold::after { content: ''; position: absolute; left: 0; right: 0; top: clamp(0px, calc(var(--key-hold-progress, 0) * 100%), calc(100% - 4px)); height: 4px; background: #c1ffe9; box-shadow: 0 0 12px 4px #7dffd5; }
+    .piano__hold::before { content: 'Giữ'; position: absolute; top: 8px; left: 0; right: 0; z-index: 1; text-align: center; font-size: 10px; font-weight: 700; color: #fff; }
+    .piano__key.hold-ready .piano__hold::before { content: 'Thả'; }
+    .piano__key.hold-ready { box-shadow: inset 0 0 0 3px #9fffdc; }
+    @media (prefers-reduced-motion: reduce) { .piano__hold::after { box-shadow: none; } }
     .piano--hide-labels .piano__key b, .piano--hide-labels .piano__key small { visibility: hidden; }
     .piano :focus-visible { outline: 3px solid #79b4df; outline-offset: -3px; }
     .piano__scroll { display: block; width: 100%; min-height: 28px; padding: 0; border: 0; background: transparent; margin: 12px 0 0; accent-color: #f7cb78; cursor: ew-resize; }

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 class Element {
   constructor(tag = 'div') {
-    this.tagName = tag.toUpperCase(); this.children = []; this.style = {}; this.dataset = {}; this.events = {}; this.attributes = {};
+    this.tagName = tag.toUpperCase(); this.children = []; this.style = { setProperty(name, value) { this[name] = value; } }; this.dataset = {}; this.events = {}; this.attributes = {};
     this.scrollWidth = 1440; this.clientWidth = 600; this.scrollLeft = 0; this.offsetLeft = 0; this.offsetWidth = 40;
     const classes = new Set();
     this.classList = { toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }, contains: name => classes.has(name), add: (...names) => names.forEach(name => classes.add(name)), remove: (...names) => names.forEach(name => classes.delete(name)) };
@@ -35,6 +35,24 @@ function setup() {
   return { root, parts, doc, win, played, released, api, send, timers, resizers, context, keys: parts['[data-keys]'].children };
 }
 const settled = () => new Promise(resolve => setImmediate(resolve));
+
+test('hold effect fills the actual white or black key and clears on release or cancellation', () => {
+  const { api, keys } = setup();
+  api.setHoldProgress(60, 0.5);
+  assert(keys[24].classList.contains('holding'));
+  assert.equal(keys[24].style['--key-hold-progress'], 0.5);
+  assert(!keys[24].classList.contains('hold-ready'));
+  api.setHoldProgress(60, 1);
+  assert(keys[24].classList.contains('hold-ready'));
+  api.setHoldProgress(61, 0.25);
+  assert(!keys[24].classList.contains('holding'));
+  assert(!keys[24].classList.contains('hold-ready'));
+  assert(keys[25].classList.contains('holding'));
+  assert.equal(keys[25].style['--key-hold-progress'], 0.25);
+  api.setHoldProgress(null);
+  assert(!keys[25].classList.contains('holding'));
+  assert.equal(keys[25].style['--key-hold-progress'], 0);
+});
 
 test('release events wait for the last input holding a pitch and distinguish interruptions', () => {
   const { root, keys, send, api } = setup();
