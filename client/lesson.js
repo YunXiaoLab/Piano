@@ -3,7 +3,7 @@
   const urlFor = value => PianoSite.fileUrl(value);
   const noteName = midi => PianoKeys.byMidi[midi]?.name || `MIDI ${midi}`;
   const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-  const handNames = { right: 'Tay phải', left: 'Tay trái', unspecified: 'Giai điệu' };
+  const handNames = { both: 'Hai tay', right: 'Tay phải', left: 'Tay trái', unspecified: 'Giai điệu' };
 
   class PianoLessonScreen {
     constructor(options) {
@@ -41,7 +41,7 @@
       this.mountPromise = (async () => {
         const names = ['song-info', 'section-selector', 'playback-controls', 'practice-status', 'practice-settings', 'keyboard'];
         const parts = await Promise.all(names.map(async name => {
-          const response = await fetch(PianoSite.url(`client/presentation/${name}.html?v=key-hold-2`));
+          const response = await fetch(PianoSite.url(`client/presentation/${name}.html?v=poly-hold-3`));
           if (!response.ok) throw new Error(`Không tải được component ${name}.`);
           const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
           const node = doc.querySelector(name === 'keyboard' ? '[data-piano]' : `[data-component="${name}"]`);
@@ -182,8 +182,9 @@
       const name = input.dataset.setting;
       if (name === 'section' || name === 'practice-hand') {
         if (!this.engine) return;
+        const value = input.value;
         this.stop(); this.practiced = true;
-        if (name === 'section') this.engine.selectSection(input.value); else this.engine.setHand(input.value);
+        if (name === 'section') this.engine.selectSection(value); else this.engine.setHand(value);
         this.engine.loop = this.settings.loop;
         this.render(); this.feedback('Đã đổi đoạn hoặc tay luyện. Nhấn phím vàng để bắt đầu.'); this.save(); return;
       }
@@ -210,42 +211,55 @@
     hit(midi) {
       if (!this.engine || this.engine.mode === 'free') { this.feedback(noteName(midi)); return; }
       this.engine.holdGuide = this.settings['hold-guide'];
-      const result = this.engine.hit(midi, performance.now());
+      const result = this.engine.hit(midi, performance.now(), this.settings.bpm);
       if (result.holding) {
+        this.holdMessage = null;
         this.practiced = true;
         this.feedback(`Giữ ${noteName(midi)} đến khi vệt sáng phủ đầy phím và hiện “Thả”.`);
-        this.renderHold(); this.animateHold(); return;
+        this.render(); this.animateHold(); return;
       }
       this.applyHitResult(midi, result);
     }
     release({ midi, cancelled }) {
-      if (!this.engine?.hold || this.engine.hold.midi !== midi) return;
+      if (!this.engine?.holds.has(midi)) return;
       const result = this.engine.release(midi, performance.now(), this.settings.bpm, cancelled);
       cancelAnimationFrame(this.holdFrame);
-      if (cancelled) { this.render(); this.feedback('Đã ngắt giữ nốt. Nhấn lại để luyện tiếp.'); return; }
+      if (cancelled) { this.render(); this.animateHold(); this.feedback('Đã ngắt giữ nốt. Nhấn lại để luyện tiếp.'); return; }
       this.applyHitResult(midi, result);
+      this.animateHold();
     }
     cancelHold() {
+      this.holdMessage = null;
       cancelAnimationFrame(this.holdFrame);
       this.engine?.cancelHold();
-      this.keyboard?.setHoldProgress(null);
+      this.keyboard?.setHoldNotes([]);
     }
     animateHold() {
       cancelAnimationFrame(this.holdFrame);
       if (!this.engine?.hold || !this.active) return;
       const state = this.engine.updateHold(performance.now(), this.settings.bpm);
-      this.keyboard.setHoldProgress(this.engine.hold.midi, state.progress);
-      if (state.progress >= 1) this.feedback('Thả phím · Đã giữ đủ!');
-      if (state.progress < 1) this.holdFrame = requestAnimationFrame(() => this.animateHold());
+      this.keyboard.setHoldNotes(state.notes);
+      this.paintPracticeNotes();
+      const ready = state.notes.filter(note => note.progress >= 1).map(note => noteName(note.midi));
+      const message = ready.length ? `Thả phím ${ready.join(' + ')} · Đã giữ đủ!` : 'Giữ các phím đang sáng; nhấn thêm các phím vàng khi được nhắc.';
+      if (this.holdMessage !== message) { this.holdMessage = message; this.feedback(message); }
+      this.holdFrame = requestAnimationFrame(() => this.animateHold());
     }
     renderHold() {
-      if (!this.engine?.hold) this.keyboard?.setHoldProgress(null);
+      if (!this.engine?.hold) this.keyboard?.setHoldNotes([]);
+    }
+    paintPracticeNotes() {
+      if (!this.engine || this.engine.mode !== 'practice') return;
+      const targets = this.engine.targets;
+      this.keyboard.setTargets(this.settings.hints ? targets : []);
+      const notes = [...new Set([...targets, ...this.engine.holds.keys()])];
+      this.text('current-note', this.engine.complete ? 'Hoàn thành!' : notes.length ? notes.map(noteName).join(' + ') : 'Đoạn không có nốt');
     }
     applyHitResult(midi, result) {
       if (!result.accepted) return;
       this.practiced = true;
       this.render(); this.keyboard.flash(midi, result.correct);
-      this.feedback(result.looped ? 'Hoàn thành một lượt. Tiếp tục lặp đoạn!' : result.completed ? 'Hoàn thành đoạn! Bạn có thể luyện lại hoặc chọn đoạn tiếp.' : result.correct ? 'Đúng rồi, tiếp tục nào.' : `Chưa đúng. Nốt cần đánh: ${noteName(this.engine.current.target)}.`);
+      this.feedback(result.looped ? 'Hoàn thành một lượt. Tiếp tục lặp đoạn!' : result.completed ? 'Hoàn thành đoạn! Bạn có thể luyện lại hoặc chọn đoạn tiếp.' : result.correct ? 'Đúng rồi, tiếp tục các phím được nhắc.' : `Chưa đúng. Phím cần đánh: ${this.engine.targets.map(noteName).join(' + ') || 'tiếp tục giữ các phím đang sáng'}.`);
       this.save();
       if (result.early) this.feedback('Thả phím hơi sớm. Giữ lại đến khi vệt sáng phủ đầy phím nhé.');
     }
@@ -259,9 +273,10 @@
       if (listening) { this.renderControls(); return; }
       this.keyboard.setPlaying([]);
       const current = free ? null : engine.current;
-      this.keyboard.setTargets(this.settings.hints && current ? [current.target] : []);
-      this.text('mode', free ? 'CHƠI TỰ DO' : `${handNames[engine.hand]} · Luyện từng nốt`);
+      this.keyboard.setTargets(this.settings.hints && current ? engine.targets : []);
+      this.text('mode', free ? 'CHƠI TỰ DO' : `${handNames[engine.hand]} · Luyện nốt & hợp âm`);
       this.text('current-note', free ? 'Chơi tự do' : engine.complete ? 'Hoàn thành!' : current ? noteName(current.target) : 'Đoạn không có nốt');
+      if (!free) this.paintPracticeNotes();
       this.text('measure', current?.measure ?? '—');
       this.text('lyric', current?.lyric || ''); this.field('lyric').hidden = !current?.lyric;
       this.text('note-index', free ? 0 : engine.index); this.text('note-total', free ? 0 : engine.sequence.length);
@@ -272,7 +287,7 @@
       this.renderCompletion(); this.renderControls();
     }
     renderUpcoming(events) {
-      this.field('upcoming').innerHTML = events.map((event, index) => `<li ${index === 0 ? 'aria-current="step"' : ''}><b>${escape(noteName(event.target ?? Math.max(...event.midi)))}</b><small>${escape(event.durationBeats)} phách</small></li>`).join('');
+      this.field('upcoming').innerHTML = events.map((event, index) => `<li ${index === 0 ? 'aria-current="step"' : ''}><b>${escape(event.midi.map(noteName).join(' + '))}</b><small>${escape(event.durationBeats)} phách</small></li>`).join('');
     }
     renderControls() {
       const busy = ['loading', 'playing', 'paused'].includes(this.player.state);
@@ -328,7 +343,7 @@
       let index = this.engine.sequence.findIndex(event => event.startBeat + event.durationBeats > state.beat);
       if (index < 0) index = this.engine.sequence.length;
       this.text('mode', state.state === 'paused' ? 'TẠM DỪNG' : state.state === 'loading' ? 'ĐANG TẢI ÂM THANH' : 'ĐANG NGHE MẪU');
-      this.text('current-note', note == null ? 'Nghỉ' : noteName(note));
+      this.text('current-note', active.length ? [...new Set(active.flatMap(event => event.midi))].map(noteName).join(' + ') : 'Nghỉ');
       this.text('measure', lead?.measure ?? '—');
       this.text('lyric', lead?.lyric || ''); this.field('lyric').hidden = !lead?.lyric;
       this.text('note-index', index); this.text('note-total', this.engine.sequence.length);

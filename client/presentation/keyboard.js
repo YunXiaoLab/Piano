@@ -24,7 +24,6 @@ function mount(root) {
   let followMidi = null;
   let pendingFocus = false;
   let pendingForce = false;
-  let holdButton = null;
   const displayNote = key => key.note.replace('#', '♯').replace('b', '♭');
 
   function showHeld() {
@@ -210,22 +209,27 @@ function mount(root) {
   const api = {
     releaseAll,
     setHoldProgress(midi, progress = 0) {
-      const button = buttons.get(midi);
-      if (holdButton && holdButton !== button) {
-        holdButton.classList.remove('holding', 'hold-ready');
-        holdButton.style.setProperty('--key-hold-progress', 0);
-      }
-      holdButton = button || null;
-      if (!button) return;
-      const value = Math.max(0, Math.min(1, progress));
-      button.classList.add('holding');
-      button.classList.toggle('hold-ready', value >= 1);
-      button.style.setProperty('--key-hold-progress', value);
+      api.setHoldNotes(midi == null ? [] : [{ midi, progress }]);
+    },
+    setHoldNotes(notes) {
+      const progress = new Map(notes.map(note => [note.midi, Math.max(0, Math.min(1, note.progress))]));
+      buttons.forEach((button, midi) => {
+        const wasHolding = button.classList.contains('holding');
+        button.classList.toggle('holding', progress.has(midi));
+        button.classList.toggle('hold-ready', progress.has(midi) && progress.get(midi) >= 1);
+        if (progress.has(midi) || wasHolding) button.style.setProperty('--key-hold-progress', progress.get(midi) || 0);
+      });
     },
     setEnabled(value) { enabled = value; if (!value) releaseAll(); root.setAttribute('aria-disabled', String(!value)); },
     setTargets(notes) {
       buttons.forEach((button, midi) => button.classList.toggle('target', notes.includes(midi)));
-      const target = notes.find(midi => buttons.has(midi));
+      const visible = notes.filter(midi => buttons.has(midi));
+      const low = Math.min(...visible), high = Math.max(...visible);
+      if (!held.size && visible.length > 1 && high - low < codes.length && (low < baseMidi || high >= baseMidi + codes.length)) {
+        baseMidi = Math.max(36, Math.min(84, Math.min(low, Math.max(Math.floor(low / 12) * 12, high - codes.length + 1))));
+        updateMapping();
+      }
+      const target = visible.length ? Math.round((low + high) / 2) : undefined;
       if (focusTarget) focusTarget.hidden = target === undefined;
       if (target === undefined) { followMidi = null; pendingFocus = false; pendingForce = false; }
       else focusNote(target);

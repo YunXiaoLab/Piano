@@ -72,6 +72,28 @@ test('hold effect fills the actual white or black key and clears on release or c
   assert.equal(keys[25].style['--key-hold-progress'], 0);
 });
 
+test('multiple held pitches retain independent fills when one key is released', () => {
+  const { api, keys } = setup();
+  api.setTargets([60, 61, 64]);
+  api.setHoldNotes([{ midi: 60, progress: 0.25 }, { midi: 61, progress: 1 }, { midi: 64, progress: 0.5 }]);
+  assert.equal(keys[24].style['--key-hold-progress'], 0.25);
+  assert(keys[25].classList.contains('hold-ready'));
+  assert.equal(keys[28].style['--key-hold-progress'], 0.5);
+  api.setHoldNotes([{ midi: 60, progress: 0.75 }, { midi: 64, progress: 1 }]);
+  assert(!keys[25].classList.contains('holding'));
+  assert(keys[24].classList.contains('holding'));
+  assert.equal(keys[24].style['--key-hold-progress'], 0.75);
+  assert(keys[28].classList.contains('hold-ready'));
+  api.setHoldNotes([]); assert(keys.every(key => !key.classList.contains('holding')));
+});
+
+test('a chord spanning an octave boundary keeps all pitches in the computer key range', async () => {
+  const { api, send, played } = setup();
+  api.setTargets([71, 84]);
+  send('keydown', 'KeyD'); send('keydown', 'Quote');
+  await settled(); assert.deepEqual(played, [71, 84]);
+});
+
 test('release events wait for the last input holding a pitch and distinguish interruptions', () => {
   const { root, keys, send, api } = setup();
   const releases = []; root.addEventListener('piano:release', event => releases.push(event.detail));

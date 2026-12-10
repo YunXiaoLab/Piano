@@ -14,11 +14,13 @@ const fixture = () => ({
   ] },
 });
 
-test('practice selects highest chord note, waits after wrong hit and counts only earned passes', () => {
+test('practice requires every chord note, waits after wrong hits and counts only earned passes', () => {
   const { song, score } = fixture(); const engine = new LessonEngine(song, score);
   assert.equal(engine.current.target, 67);
-  assert.equal(engine.hit(60).correct, false); assert.equal(engine.index, 0); assert.equal(engine.wrong, 1);
-  engine.hit(67); assert.equal(engine.current.target, 69);
+  assert.deepEqual(engine.targets, [60, 64, 67]);
+  assert.equal(engine.hit(61).correct, false); assert.equal(engine.index, 0); assert.equal(engine.wrong, 1);
+  engine.hit(67); assert.equal(engine.index, 0);
+  engine.hit(60); engine.hit(64); assert.equal(engine.current.target, 69);
   const result = engine.hit(69); assert.equal(result.completed, true); assert.equal(engine.passes, 1);
   assert.equal(engine.hit(69).accepted, false);
   engine.reset(); engine.move(2); assert(engine.complete); assert.equal(engine.passes, 0);
@@ -34,11 +36,11 @@ test('segments preserve notes tied across boundaries, clip durations and keep or
 });
 
 test('hold guide waits for full duration and release, retries early releases and honors tempo changes', () => {
-  const { song, score } = fixture(); const engine = new LessonEngine(song, score);
+  const { song, score } = fixture(); score.events[0].midi = [67]; const engine = new LessonEngine(song, score);
   engine.holdGuide = true;
   assert(engine.hit(67, 0).holding);
   assert.equal(engine.index, 0); assert.equal(engine.correct, 0);
-  assert.equal(engine.hit(69, 200).accepted, false);
+  assert.equal(engine.hit(67, 200).accepted, false);
   assert.equal(engine.release(60, 500, 60).accepted, false);
   assert.equal(engine.updateHold(1000, 60).remaining, 2);
   assert(engine.release(67, 1500, 60).early);
@@ -55,7 +57,7 @@ test('hold guide waits for full duration and release, retries early releases and
 });
 
 test('hold cancellation and clipped ties preserve progress without awarding or penalizing a note', () => {
-  const { song, score } = fixture(); const engine = new LessonEngine(song, score);
+  const { song, score } = fixture(); score.events[0].midi = [67]; const engine = new LessonEngine(song, score);
   engine.holdGuide = true; engine.selectSection('end'); engine.loop = true;
   assert.equal(engine.current.durationBeats, 1);
   engine.hit(67, 0);
@@ -69,7 +71,7 @@ test('hold cancellation and clipped ties preserve progress without awarding or p
 });
 
 test('looping, hand switching and restoring sessions keep stats and targets consistent', () => {
-  const { song, score } = fixture(); const engine = new LessonEngine(song, score);
+  const { song, score } = fixture(); score.events[0].midi = [67]; const engine = new LessonEngine(song, score);
   engine.loop = true; engine.hit(67); const result = engine.hit(69);
   assert(result.looped); assert.equal(engine.index, 0); assert.equal(engine.passes, 1);
   engine.hit(67); const saved = engine.snapshot();
@@ -79,12 +81,67 @@ test('looping, hand switching and restoring sessions keep stats and targets cons
   assert.equal(restored.restore({ ...saved, hand: 'missing' }), false);
 });
 
+test('both hands merge simultaneous events and hold each chord pitch for its own duration', () => {
+  const { song, score } = fixture(); const engine = new LessonEngine(song, score);
+  engine.setHand('both'); engine.holdGuide = true;
+  assert.deepEqual(engine.targets, [48, 60, 64, 67]);
+  assert.equal(engine.sequence.length, 2);
+  for (const midi of engine.targets) assert(engine.hit(midi, 0).holding);
+  const state = engine.updateHold(1000, 60);
+  assert.equal(state.notes.find(note => note.midi === 48).progress, 0.5);
+  assert.equal(state.notes.find(note => note.midi === 60).progress, 1 / 3);
+  assert(engine.release(48, 2000, 60).correct);
+  assert.equal(engine.index, 0, 'Bass release must not complete the other chord pitches');
+  engine.updateHold(3000, 60);
+  assert.deepEqual(engine.targets, [69], 'Next onset is available while the chord is still held');
+  engine.hit(69, 3000);
+  assert.equal(engine.holds.size, 4);
+  for (const midi of [60, 64, 67]) assert(engine.release(midi, 3000, 60).correct);
+  assert.equal(engine.index, 1); assert.equal(engine.complete, false);
+  assert(engine.release(69, 4000, 60).completed);
+  assert.equal(engine.correct, 5); assert.equal(engine.passes, 1);
+});
+
+test('overlapping melody does not require releasing a long bass and early release retries only that pitch', () => {
+  const { song } = fixture();
+  const score = { events: [
+    { startBeat: 0, durationBeats: 4, midi: [48], hand: 'left' },
+    { startBeat: 0, durationBeats: 1, midi: [60], hand: 'right' },
+    { startBeat: 1, durationBeats: 1, midi: [62], hand: 'right' },
+    { startBeat: 2, durationBeats: 1, midi: [64], hand: 'right' },
+  ] };
+  const engine = new LessonEngine(song, score); engine.setHand('both'); engine.holdGuide = true;
+  engine.hit(48, 0); engine.hit(60, 0);
+  engine.updateHold(500, 60); assert.deepEqual(engine.targets, []);
+  assert(engine.release(60, 500, 60).early);
+  assert.equal(engine.holds.size, 1); assert.deepEqual(engine.targets, [60]);
+  engine.hit(60, 500); engine.updateHold(1000, 60);
+  assert.deepEqual(engine.targets, [62]); engine.hit(62, 1000);
+  engine.release(60, 1500, 60); engine.release(62, 2000, 60);
+  assert.deepEqual(engine.targets, [64]); engine.hit(64, 2000);
+  engine.release(64, 3000, 60);
+  assert.equal(engine.correct, 3); assert.equal(engine.index, 0);
+  const saved = engine.snapshot(); const restored = new LessonEngine(song, score);
+  assert(restored.restore(saved)); assert.deepEqual(restored.targets, [48]); assert.equal(restored.correct, 3);
+  assert(engine.release(48, 4000, 60).completed);
+  assert.equal(engine.wrong, 1); assert.equal(engine.correct, 4);
+  restored.holdGuide = true; restored.hit(48, 0); restored.release(48, 4000, 60);
+  assert.equal(restored.correct, 4); assert.equal(restored.passes, 1);
+});
+
+test('partial chord progress restores without counting notes twice; old single-note sessions restart safely', () => {
+  const { song, score } = fixture(); const engine = new LessonEngine(song, score);
+  engine.hit(60); const saved = engine.snapshot();
+  const restored = new LessonEngine(song, score); assert(restored.restore(saved));
+  assert.deepEqual(restored.targets, [64, 67]); assert.equal(restored.correct, 1);
+  restored.hit(64); restored.hit(67); assert.equal(restored.correct, 3); assert.equal(restored.index, 1);
+  assert.equal(restored.restore({ ...saved, practiceVersion: undefined }), false);
+});
+
 test('all imported variants have correct UTF-8 labels and playable sections on a 61-key keyboard', () => {
   const root = path.resolve(__dirname, '..'); const entries = catalog(root);
   assert.equal(entries.find(e => e.id === 'song_em_toi_003').title, 'Em tôi');
   assert.equal(entries.find(e => e.id === 'song_bau_troi_moi_001').title, 'Bầu trời mới');
-  let originalTotal = 0;
-  const originalIds = new Set(['song_bau_troi_moi_001', 'song_bau_troi_moi_002', 'song_em_toi_003']);
   for (const entry of entries) {
     const song = readScript(path.join(root, entry.directory, entry.songFile), 'PianoSongs')[entry.id].song;
     const score = readScript(path.join(root, entry.directory, entry.scoreFile), 'PianoSongs')[entry.id].score;
@@ -97,11 +154,12 @@ test('all imported variants have correct UTF-8 labels and playable sections on a
     engine.selectSection('all');
     for (const hand of engine.hands) {
       engine.setHand(hand);
-      while (engine.current) { assert(engine.current.target >= 36 && engine.current.target <= 96); engine.hit(engine.current.target); if (originalIds.has(entry.id)) originalTotal++; }
+      const expectedNotes = engine.sequence.reduce((total, group) => total + group.midi.length, 0);
+      while (engine.current) { assert(engine.current.target >= 36 && engine.current.target <= 96); engine.hit(engine.current.target); }
+      assert.equal(engine.correct, expectedNotes);
       assert.equal(engine.passes, 1);
     }
   }
-  assert.equal(originalTotal, 620);
 });
 
 function transport(options = {}) {
