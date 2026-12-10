@@ -48,7 +48,8 @@ test('all imported variants have correct UTF-8 labels and playable sections on a
   const root = path.resolve(__dirname, '..'); const entries = catalog(root);
   assert.equal(entries.find(e => e.id === 'song_em_toi_003').title, 'Em tôi');
   assert.equal(entries.find(e => e.id === 'song_bau_troi_moi_001').title, 'Bầu trời mới');
-  let total = 0;
+  let originalTotal = 0;
+  const originalIds = new Set(['song_bau_troi_moi_001', 'song_bau_troi_moi_002', 'song_em_toi_003']);
   for (const entry of entries) {
     const song = readScript(path.join(root, entry.directory, entry.songFile), 'PianoSongs')[entry.id].song;
     const score = readScript(path.join(root, entry.directory, entry.scoreFile), 'PianoSongs')[entry.id].score;
@@ -61,11 +62,11 @@ test('all imported variants have correct UTF-8 labels and playable sections on a
     engine.selectSection('all');
     for (const hand of engine.hands) {
       engine.setHand(hand);
-      while (engine.current) { assert(engine.current.target >= 36 && engine.current.target <= 96); engine.hit(engine.current.target); total++; }
+      while (engine.current) { assert(engine.current.target >= 36 && engine.current.target <= 96); engine.hit(engine.current.target); if (originalIds.has(entry.id)) originalTotal++; }
       assert.equal(engine.passes, 1);
     }
   }
-  assert.equal(total, 620);
+  assert.equal(originalTotal, 620);
 });
 
 function transport(options = {}) {

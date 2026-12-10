@@ -26,5 +26,14 @@ globalThis.PianoSongCatalog = [
     "directory": "songs/song_em_toi_003/",
     "songFile": "song.js",
     "scoreFile": "score.js"
+  },
+  {
+    "id": "song_som_nhu_vay_004",
+    "title": "Sớm như vậy",
+    "artist": "buitruonglinh",
+    "variant": "Bản luyện 61 phím · chép từ 14 ảnh",
+    "directory": "songs/song_som_nhu_vay_004/",
+    "songFile": "song.js",
+    "scoreFile": "score.js"
   }
 ];

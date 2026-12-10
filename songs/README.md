@@ -107,6 +107,12 @@ Bấm **Sinh dữ liệu** để gọi Codex CLI trên máy. Giao diện hiển 
 
 Em tôi gồm 200 sự kiện tay phải và 189 sự kiện tay trái. Phách 212 của HTML gốc được đổi thành phách 0, giữ nguyên số ô nhịp 54–80. Bản đầy đủ Bầu trời mới giữ phách đầu có nốt ở vị trí 2. Bản 46 nốt cũ không có số ô nhịp xác định. BPM và các giới hạn chuyển soạn được ghi lại từ HTML mẫu, chưa được xác nhận lại bằng phổ nhạc gốc.
 
-Chưa có PDF/PNG nguồn trong dự án, vì vậy `source.files` đang rỗng và `source.status` là `missing`. File README trong từng `src/` chỉ hướng dẫn bổ sung, không phải phổ nhạc.
+Ba biến thể nhập từ HTML mẫu chưa có PDF/PNG nguồn, vì vậy `source.files` của chúng đang rỗng và `source.status` là `missing`. File README trong từng `src/` chỉ hướng dẫn bổ sung, không phải phổ nhạc.
+
+## Sớm như vậy · nguồn PNG
+
+`song_som_nhu_vay_004` thêm bản luyện hai tay từ 14 ảnh người dùng cung cấp. Ảnh gốc giữ nguyên tại `src/page_01.png` đến `src/page_14.png`, kèm hash trong `song.js`. Bài có 1.042 sự kiện, 276,5 phách và 14 đoạn theo ảnh. Không gán số ô nhịp gốc vì ảnh không có thông tin đó.
+
+Bản chép còn cần đối chiếu nhịp, cao độ và bè chồng; 80 BPM là tốc độ luyện chọn tạm. Nốt trầm dưới C2 nâng một quãng tám để vừa 61 phím. Âm thanh hai tay/tay phải/tay trái được dựng từ dữ liệu, không phải bản thu chính thức. Xem [ghi chú nguồn và cách sửa bản chép](song_som_nhu_vay_004/src/README.md).
 
 Bộ mẫu tiếng đàn được trích riêng vào `assets/piano/bank.mp3`, với thông tin lấy mẫu trong `assets/piano/bank.js`. Bộ này chỉ phủ MIDI 60–89; `utils/piano-audio.js` hiện dùng âm tổng hợp và chưa kết nối với bộ mẫu. Các file HTML gốc được giữ để đối chiếu.

@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const vm = require('node:vm');
+const { catalog } = require('../engine/song-data');
+const catalogIds = () => catalog(path.resolve(__dirname, '..')).map(entry => entry.id).sort();
 
 async function staticSite(t, options = {}) {
   const root = path.resolve(__dirname, '..');
@@ -48,11 +50,11 @@ async function staticSite(t, options = {}) {
 test('GitHub Pages loads real catalog/metadata/notes below /Piano/ without backend calls', async t => {
   const { site, requests, scripts, base } = await staticSite(t);
   assert.equal((await site.ready()).mode, 'static'); assert.equal(requests.length, 0);
-  const library = await site.listSongs(); assert.equal(library.songs.length, 3); assert.equal(library.errors.length, 0);
+  const library = await site.listSongs(); assert.deepEqual(Array.from(library.songs, song => song.id).sort(), catalogIds()); assert.equal(library.errors.length, 0);
   assert(!scripts.some(src => src.endsWith('/score.js')), 'Only load scores when selecting a song');
   let count = 0;
   for (const entry of library.songs) {
-    const data = await site.getSong(entry.id); count += data.score.events.length;
+    const data = await site.getSong(entry.id); if (['song_bau_troi_moi_001', 'song_bau_troi_moi_002', 'song_em_toi_003'].includes(entry.id)) count += data.score.events.length;
     assert.equal(data.song.id, entry.id); assert.equal(data.score.songId, entry.id);
     const firstAudio = Object.values(data.song.audio)[0];
     const response = await fetch(site.fileUrl(entry.directory + firstAudio.file));
@@ -81,7 +83,7 @@ test('a custom static domain falls back once when the local API is absent', asyn
   const { site, requests } = await staticSite(t, { hostname: 'piano.example.test' });
   await Promise.all([site.ready(), site.ready()]);
   assert(site.isStatic);
-  assert.equal((await site.listSongs()).songs.length, 3);
+  assert.deepEqual(Array.from((await site.listSongs()).songs, song => song.id).sort(), catalogIds());
   assert.equal(requests.filter(request => request.includes('/api/')).length, 1);
 });
 
@@ -92,6 +94,21 @@ test('local server mode retains API-based library and generation capabilities', 
   assert.equal((await site.getSong('local')).song.id, 'local');
   assert.equal(scripts.length, 0);
   assert(requests.includes('/Piano/api/songs/local'));
+});
+
+test('Som nhu vay opens with all fourteen PNG sheets and playable data on GitHub Pages', async t => {
+  const { site, requests } = await staticSite(t);
+  const { song, score, entry } = await site.getSong('song_som_nhu_vay_004');
+  assert.equal(song.title, 'Sớm như vậy');
+  assert.equal(song.source.files.length, 14);
+  assert(score.events.some(event => event.hand === 'left'));
+  assert(score.events.some(event => event.hand === 'right'));
+  for (const file of song.source.files) {
+    const response = await fetch(site.fileUrl(entry.directory + file));
+    assert.equal(response.status, 200);
+    assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  }
+  assert(!requests.some(request => request.includes('/api/')));
 });
 
 test('the static app bootstrap opens the library and never connects the Codex queue', async t => {
