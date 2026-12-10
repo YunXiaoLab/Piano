@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Piano Lab · Thư viện</title>
   <link rel="stylesheet" href="client/app.css">
-  <link rel="stylesheet" href="presentation/song-components.css">
-  <link rel="stylesheet" href="presentation/keyboard.css">
+  <link rel="stylesheet" href="client/presentation/song-components.css">
+  <link rel="stylesheet" href="client/presentation/keyboard.css">
   <link rel="stylesheet" href="client/lesson.css">
   <link rel="stylesheet" href="client/responsive.css">
   <script src="utils/piano-keys.js" defer></script>
   <script src="utils/piano-audio.js" defer></script>
   <script src="utils/lesson-engine.js" defer></script>
   <script src="utils/song-player.js" defer></script>
-  <script src="presentation/keyboard.js" defer></script>
+  <script src="client/presentation/keyboard.js" defer></script>
   <script src="client/practice-store.js" defer></script>
   <script src="client/site.js" defer></script>
   <script src="client/lesson.js" defer></script>
@@ -85,9 +85,9 @@
       <div class="library-toolbar">
         <label><span>Tìm bài</span><input type="search" id="library-search" placeholder="Tên bài hoặc nghệ sĩ…"></label>
         <label class="library-filter-label"><span>Lọc</span><select id="library-filter"><option value="all">Tất cả phiên bản</option><option value="recent">Đã luyện gần đây</option><option value="review">Cần đối chiếu</option></select></label>
-        <span id="library-summary"></span>
         <button class="button secondary" id="free-piano" type="button">Piano tự do ♬</button>
       </div>
+      <p class="library-summary" id="library-summary" role="status"></p>
       <div class="library-grid" id="library-grid"></div>
     </section>
 

@@ -1,6 +1,7 @@
     .piano { --piano-white-width: 40px; min-width: 0; max-width: 100%; color-scheme: dark; font: 14px system-ui, sans-serif; color: #edf2f6; background: #1b2530; padding: 12px; border-radius: 12px; }
     .piano, .piano * { box-sizing: border-box; }
-    .piano__controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+    .piano__controls { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 14px; }
+    .piano__octaves { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 10px; }
     .piano__controls button { color: inherit; background: #253341; border: 1px solid #465563; border-radius: 5px; padding: 5px 10px; cursor: pointer; }
     .piano__controls button:disabled { opacity: .4; cursor: default; }
     .piano__range { font-size: 12px; color: #a6b4c2; }
@@ -24,7 +25,7 @@
     .piano__key.wrong { background: #e9a2a2; color: #431515; }
     .piano--hide-labels .piano__key b, .piano--hide-labels .piano__key small { visibility: hidden; }
     .piano :focus-visible { outline: 3px solid #79b4df; outline-offset: -3px; }
-    .piano__scroll { display: block; width: 100%; margin: 14px 0 0; accent-color: #f7cb78; cursor: ew-resize; }
+    .piano__scroll { display: block; width: 100%; min-height: 28px; padding: 0; border: 0; background: transparent; margin: 12px 0 0; accent-color: #f7cb78; cursor: ew-resize; }
     .piano__status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .piano__controls { flex-wrap: wrap; }
     .piano__controls [data-focus-target] { margin-right: auto; color: #f7cb78; }

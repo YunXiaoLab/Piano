@@ -29,7 +29,7 @@ function setup() {
   const context = vm.createContext({ console, document: doc, window: win, CustomEvent, setTimeout: callback => timers.push(callback), ResizeObserver: class { constructor(callback) { this.callback = callback; resizers.push(callback); } observe() { this.callback(); } }, PianoAudio: { ready: async () => {}, start(midi) { played.push(midi); return { release: () => released.push(midi) }; } } });
   const rootPath = path.resolve(__dirname, '..');
   vm.runInContext(fs.readFileSync(path.join(rootPath, 'utils/piano-keys.js'), 'utf8'), context);
-  vm.runInContext(fs.readFileSync(path.join(rootPath, 'presentation/keyboard.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(rootPath, 'client/presentation/keyboard.js'), 'utf8'), context);
   const api = context.PianoKeyboard.mount(root);
   const send = (name, code, extra = {}) => doc.dispatchEvent({ type: name, code, target: new Element(), preventDefault() {}, ...extra });
   return { root, parts, doc, win, played, released, api, send, timers, resizers, context, keys: parts['[data-keys]'].children };

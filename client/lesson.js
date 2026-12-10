@@ -40,7 +40,7 @@
       this.mountPromise = (async () => {
         const names = ['song-info', 'section-selector', 'playback-controls', 'practice-status', 'practice-settings', 'keyboard'];
         const parts = await Promise.all(names.map(async name => {
-          const response = await fetch(PianoSite.url(`presentation/${name}.html`));
+          const response = await fetch(PianoSite.url(`client/presentation/${name}.html`));
           if (!response.ok) throw new Error(`Không tải được component ${name}.`);
           const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
           const node = doc.querySelector(name === 'keyboard' ? '[data-piano]' : `[data-component="${name}"]`);
@@ -235,6 +235,9 @@
     }
     renderControls() {
       const busy = ['loading', 'playing', 'paused'].includes(this.player.state);
+      const listenGroup = this.root.querySelector('[data-control-group="listen"]');
+      if (listenGroup) listenGroup.hidden = !this.engine;
+      this.component('playback-controls').classList.toggle('song-free-controls', !this.engine);
       for (const name of ['listen-both', 'listen-right', 'listen-left', 'practice', 'listen-melody']) this.action(name).disabled = !this.engine || this.player.state === 'loading';
       this.action('stop').disabled = !busy && this.engine?.mode !== 'free';
       this.action('pause').hidden = !['playing', 'paused'].includes(this.player.state);

@@ -60,7 +60,7 @@ test('GitHub Pages loads real catalog/metadata/notes below /Piano/ without backe
   }
   assert.equal(count, 620);
   for (const component of ['song-info', 'section-selector', 'practice-status', 'practice-settings', 'playback-controls', 'keyboard']) {
-    const response = await fetch(site.url(`presentation/${component}.html`)); assert.equal(response.status, 200);
+    const response = await fetch(site.url(`client/presentation/${component}.html`)); assert.equal(response.status, 200);
   }
   assert(requests.every(request => request.startsWith('/Piano/')));
   assert(!requests.some(request => request.includes('/api/')));

@@ -115,7 +115,7 @@ function createApp(root, options = {}) {
       if (route.startsWith('/api/')) return send(res, { error: 'API không tồn tại.' }, 404);
       if (!['GET', 'HEAD'].includes(req.method)) return send(res, { error: 'Phương thức không hỗ trợ.' }, 405);
       const relative = route === '/' ? 'index.html' : route.replace(/^\//, '');
-      if (!/^(index\.html|client\/|presentation\/|utils\/|songs\/|assets\/|Piano_[^/]+\.html)/.test(relative)) return send(res, { error: 'Không tìm thấy file.' }, 404);
+      if (!/^(index\.html|client\/|utils\/|songs\/|assets\/|Piano_[^/]+\.html)/.test(relative)) return send(res, { error: 'Không tìm thấy file.' }, 404);
       const file = path.resolve(root, relative);
       if (!file.startsWith(path.resolve(root) + path.sep)) return send(res, { error: 'Đường dẫn không hợp lệ.' }, 400);
       serveFile(req, res, file);

@@ -16,7 +16,7 @@ class SongQueue extends EventEmitter {
   constructor(root, options = {}) {
     super();
     this.root = root;
-    this.directory = path.join(root, 'queue');
+    this.directory = path.join(root, 'engine', 'queue');
     this.command = options.command || process.env.CODEX_BIN || 'codex';
     this.commandArgs = options.commandArgs || [];
     this.spawnProcess = options.spawnProcess || spawn;

@@ -13,14 +13,15 @@
       <span>Ô nhịp <span data-field="measure">—</span></span>
       <span><span data-field="note-index">0</span> / <span data-field="note-total">0</span> nốt</span>
     </div>
-    <div>
+    <div class="song-current">
+      <span class="song-caption">Nốt hiện tại</span>
       <div class="song-note" data-field="current-note" aria-label="Nốt hiện tại">—</div>
       <p data-field="lyric" hidden></p>
       <p class="song-muted" data-field="feedback" role="status">Chọn bài và đoạn để bắt đầu luyện.</p>
     </div>
     <progress data-field="progress" value="0" max="100" aria-label="Tiến độ đoạn luyện"></progress>
-    <ol class="song-upcoming" data-field="upcoming" aria-label="Các nốt sắp tới"></ol>
-    <div class="song-row">
+    <div class="song-stack"><span class="song-caption">Các nốt tiếp theo</span><ol class="song-upcoming" data-field="upcoming" aria-label="Các nốt sắp tới"></ol></div>
+    <div class="song-navigation">
       <button type="button" data-action="previous-note" disabled>← Nốt trước</button>
       <button type="button" data-action="next-note" disabled>Nốt sau →</button>
       <button type="button" data-action="restart" disabled>↻ Từ đầu đoạn</button>

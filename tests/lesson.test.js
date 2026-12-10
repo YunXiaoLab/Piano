@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { LessonEngine, clipEvents } = require('../utils/lesson-engine');
 const { SongPlayer } = require('../utils/song-player');
-const { readScript, catalog } = require('../server/song-data');
+const { readScript, catalog } = require('../engine/song-data');
 
 const fixture = () => ({
   song: { id: 'fixture', defaultBpm: 60, sections: [{ id: 'all', label: 'All', startBeat: 0, endBeat: 4 }, { id: 'end', label: 'End', startBeat: 2, endBeat: 4, startMeasure: 2 }], practice: { hand: 'right' } },

@@ -84,7 +84,7 @@ Không dùng công thức này cho bản thu có tempo thay đổi tự nhiên; 
 
 ## Thêm bài qua giao diện
 
-Chạy `npm start` ở thư mục gốc, mở `http://127.0.0.1:3000` và chọn **Thêm nhạc**. Tải PDF, ảnh, MIDI hoặc MusicXML, điền thông tin và bấm **Thêm vào hàng chờ**. Nguồn được lưu trong `/queue`, chưa tạo thư mục bài ở bước này.
+Chạy `npm start` ở thư mục gốc, mở `http://127.0.0.1:3000` và chọn **Thêm nhạc**. Tải PDF, ảnh, MIDI hoặc MusicXML, điền thông tin và bấm **Thêm vào hàng chờ**. Nguồn được lưu trong `/engine/queue`, chưa tạo thư mục bài ở bước này.
 
 Bấm **Sinh dữ liệu** để gọi Codex CLI trên máy. Giao diện hiển thị log và các giai đoạn xử lý trực tiếp. Sau khi kiểm tra kết quả, server mới tạo subfolder bài, sao chép nguồn vào `src/`, ghi `song.js`, `score.js`, audio và cập nhật `catalog.js`. Xem hướng dẫn chạy và yêu cầu công cụ trong [README ứng dụng](../README.md).
 

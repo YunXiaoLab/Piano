@@ -1,6 +1,6 @@
 # Hàng chờ nhập bài
 
-Mỗi lần thêm bài trên giao diện tạo một thư mục:
+Mỗi lần thêm bài trên giao diện tạo một thư mục bên trong `engine/queue/`:
 
 ```text
 q_<mã_số>/

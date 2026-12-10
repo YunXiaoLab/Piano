@@ -87,10 +87,11 @@ main, main > section, .panel, .lesson-top > div, .lesson-workspace > div,
   .source-details code { font-size: 10px; }
   .library-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .library-toolbar > label:first-child { grid-column: 1 / -1; width: auto; min-width: 0; }
-  .library-toolbar > label:first-child > span { display: none; }
+  .library-toolbar > label:first-child > span { display: block; }
   .library-toolbar .library-filter-label { width: auto; min-width: 0; }
-  .library-toolbar .library-filter-label > span { display: none; }
+  .library-toolbar .library-filter-label > span { display: block; }
   .library-toolbar select, .library-toolbar input { width: 100%; min-width: 0; }
+  .library-toolbar select { font-size: 16px; }
   .library-toolbar > span { display: none; }
   .library-toolbar #free-piano { width: 100%; }
   .library-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -110,7 +111,7 @@ main, main > section, .panel, .lesson-top > div, .lesson-workspace > div,
   .toast { max-width: calc(100% - 24px); bottom: max(16px, env(safe-area-inset-bottom)); font-size: 12px; white-space: normal; }
 
   /* Đưa đàn ngay sau trạng thái luyện, trước phần cài đặt dài. */
-  #lesson-content { display: flex; flex-direction: column; gap: 12px; }
+  #lesson-content { display: flex; flex-direction: column; gap: 16px; }
   .lesson-navigation { order: 0; margin: 0; align-items: center; }
   .lesson-top, .lesson-workspace { display: contents; }
   [data-slot="song-info"] { order: 1; }
@@ -122,20 +123,22 @@ main, main > section, .panel, .lesson-top > div, .lesson-workspace > div,
   .lesson-source { order: 7; padding: 15px; }
   .lesson-top > div > *, .lesson-workspace > div > * { height: auto; }
   .lesson-session { font-size: 10px; max-width: 48%; }
-  #practice-view .song-component { padding: 14px; }
+  #practice-view .song-component { padding: 16px; }
   #practice-view .song-component h1 { font-size: 25px; }
   #practice-view .song-component p { font-size: 12px; }
   #practice-view .song-component button { min-height: 44px; font-size: 12px; padding: 10px 12px; touch-action: manipulation; }
   #practice-view .song-component label { font-size: 12px; }
   #practice-view .song-component .song-note { font-size: 34px; }
-  #practice-view .song-component .song-stats { font-size: 12px; gap: 10px 16px; }
+  #practice-view .song-component .song-stats { gap: 8px; }
+  #practice-view .song-component .song-stats div { padding: 10px; }
+  #practice-view .song-component .song-stats dt { font-size: 11px; }
   #practice-view [data-component="practice-settings"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  #practice-view [data-component="practice-settings"] > .song-row:first-child { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
-  #practice-view [data-component="practice-settings"] .song-row:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
-  #practice-view [data-component="practice-settings"] .song-row:last-child label { min-height: 44px; flex-wrap: nowrap; }
+  #practice-view [data-component="practice-settings"] .song-sliders { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  #practice-view [data-component="practice-settings"] .song-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  #practice-view [data-component="practice-settings"] .song-options label { min-height: 44px; }
   #practice-view [data-component="practice-status"] > .song-row:first-child { font-size: 11px; }
-  #practice-view .song-seek { gap: 6px; }
-  #practice-view .song-seek input { min-width: 90px; }
+  #practice-view .song-seek { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  #practice-view .song-seek input { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
   #practice-view .song-seek output { font-size: 11px; }
   #practice-view .piano__keys { height: 205px; }
   #practice-view .piano__controls button { min-height: 44px; min-width: 44px; font-size: 11px; }
@@ -145,6 +148,8 @@ main, main > section, .panel, .lesson-top > div, .lesson-workspace > div,
   .source-review li, .source-tabs a, .source-tabs button { font-size: 12px; }
   .source-tabs a, .source-tabs button { min-height: 44px; display: inline-flex; align-items: center; }
   .sheet-preview { min-height: 400px; }
+  .library-summary { font-size: 12px; margin-bottom: 16px; }
+  .preview-start .button { width: 100%; }
 }
 
 @media (hover: none) and (pointer: coarse) {

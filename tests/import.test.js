@@ -4,9 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { Worker } = require('node:worker_threads');
-const { createApp } = require('../server');
-const { SongQueue } = require('../server/queue');
-const { atomicJson, catalog } = require('../server/song-data');
+const { createApp } = require('../engine');
+const { SongQueue } = require('../engine/queue');
+const { atomicJson, catalog } = require('../engine/song-data');
 
 const fixture = path.join(__dirname, 'fixtures/codex-fixture.cjs');
 async function setup(t) {
@@ -69,7 +69,7 @@ test('upload → manual start → JSONL progress → validation → library; sur
     const snapshot = await request('/api/queue'); assert.equal(snapshot.value[0].status, 'completed');
     await until(() => received.join('').includes('completed'));
     assert(received.join('').includes('read-source-fixture'));
-    const command = JSON.parse(fs.readFileSync(path.join(root, 'queue', job.id, 'attempt_1', 'command.json')));
+    const command = JSON.parse(fs.readFileSync(path.join(root, 'engine', 'queue', job.id, 'attempt_1', 'command.json')));
     assert(command.args.includes('--json')); assert(command.args.includes('workspace-write'));
     assert(!command.args.includes('--dangerously-bypass-approvals-and-sandbox'));
     const reloaded = new SongQueue(root); assert.equal(reloaded.get(job.id).status, 'completed');
@@ -114,7 +114,7 @@ test('cancellation stops worker and does not publish; interrupted jobs can be re
   assert.equal(app.queue.get(job.id).status, 'cancelled');
   assert.equal(catalog(root).length, 0);
   const value = { ...app.queue.get(job.id), status: 'running' };
-  atomicJson(path.join(root, 'queue', job.id, 'job.json'), value);
+  atomicJson(path.join(root, 'engine', 'queue', job.id, 'job.json'), value);
   const restarted = new SongQueue(root);
   assert.equal(restarted.get(job.id).status, 'interrupted');
   assert.match(restarted.get(job.id).error, /Server đã dừng/);

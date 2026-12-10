@@ -8,17 +8,18 @@
 </head>
 <body>
   <section class="song-component song-stack" data-component="practice-settings" aria-label="Cài đặt luyện đàn">
-    <div class="song-row">
-      <label>Tempo
-        <input type="range" name="bpm" data-setting="bpm" min="35" max="180" value="80" aria-label="Tốc độ BPM">
+    <h2>Cài đặt luyện</h2>
+    <div class="song-sliders">
+      <label class="song-range-field"><span class="song-label">Tempo</span>
         <span><output data-field="bpm">80</output> BPM</span>
+        <input type="range" name="bpm" data-setting="bpm" min="35" max="180" value="80" aria-label="Tốc độ BPM">
       </label>
-      <label>Âm lượng
-        <input type="range" name="volume" data-setting="volume" min="0" max="100" value="85" aria-label="Âm lượng phần trăm">
+      <label class="song-range-field"><span class="song-label">Âm lượng</span>
         <span><output data-field="volume">85</output>%</span>
+        <input type="range" name="volume" data-setting="volume" min="0" max="100" value="85" aria-label="Âm lượng phần trăm">
       </label>
     </div>
-    <div class="song-row">
+    <div class="song-options">
       <label><input type="checkbox" name="loop" data-setting="loop"> Lặp đoạn</label>
       <label title="Tô màu và tự đưa nốt cần đánh vào vùng nhìn thấy"><input type="checkbox" name="hints" data-setting="hints" checked> Gợi ý phím</label>
       <label><input type="checkbox" name="note-labels" data-setting="note-labels" checked> Tên nốt</label>

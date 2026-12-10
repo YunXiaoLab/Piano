@@ -88,7 +88,7 @@ function publish(root, job, output) {
   score.events.sort((a, b) => a.startBeat - b.startBeat);
   const temporary = path.join(root, 'songs', `.staging_${job.songId}`);
   fs.mkdirSync(path.join(temporary, 'src'), { recursive: true });
-  for (const file of job.files) fs.copyFileSync(path.join(root, 'queue', job.id, 'files', file.storedName), path.join(temporary, 'src', file.storedName));
+  for (const file of job.files) fs.copyFileSync(path.join(root, 'engine', 'queue', job.id, 'files', file.storedName), path.join(temporary, 'src', file.storedName));
   for (const track of Object.values(song.audio)) {
     const relative = track.file;
     const destination = inside(temporary, relative);

@@ -12,7 +12,7 @@ Biến thể: ${JSON.stringify(job.variant)}
 Ghi chú: ${JSON.stringify(job.notes)}
 
 NGUỒN
-${job.files.map(f => '- ' + path.join(root, 'queue', job.id, 'files', f.storedName)).join('\n')}
+${job.files.map(f => '- ' + path.join(root, 'engine', 'queue', job.id, 'files', f.storedName)).join('\n')}
 Đọc các file từ đĩa. Ảnh PNG/JPG/WebP cũng được đính kèm nếu có. PDF: kiểm tra công cụ Python hiện có (ví dụ PyMuPDF), render trang thành ảnh trong output rồi dùng công cụ xem ảnh; không suy đoán nốt chỉ từ tên file. Nếu thiếu trình render, có thể cài PyMuPDF vào output/.tools bằng pip --target, hoặc dùng công cụ local khác; nếu không thể cài, báo lỗi rõ ràng. MIDI: ưu tiên đọc sự kiện, tempo map, duration và track bằng công cụ local; nếu cần có thể viết parser MIDI bằng Python stdlib. MusicXML: đọc ký âm trực tiếp, bao gồm hợp âm, dấu lặng, nối và chuyển giọng. File âm thanh chỉ là nguồn bổ trợ, không tự cho rằng đã chuyển đúng toàn bộ nốt khi không có khả năng phân tích.
 Nếu nhiều nguồn mâu thuẫn, nêu rõ cách chọn trong review.notes. Không bịa dữ liệu để hoàn thành. Nếu không đọc được nguồn, báo rõ lý do và không tạo result.json giả.
 

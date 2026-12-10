@@ -37,7 +37,7 @@ Giao diện và dữ liệu chạy trên máy; tác vụ AI sử dụng kết n�
 
 1. Mở **Thêm nhạc**, kéo thả hoặc chọn PDF, PNG/JPG/WebP, MIDI, MusicXML hoặc file âm thanh bổ trợ. Có thể thêm nhiều file cho cùng một phiên bản.
 2. Điền tên, nghệ sĩ, phiên bản và yêu cầu chuyển soạn nếu có.
-3. Bấm **Thêm vào hàng chờ**. Server lưu bản ghi và file vào `queue/<id>/`; giao diện hiển thị tiến độ tải từng file rồi xác nhận đã thêm. Chưa gọi AI ở bước này.
+3. Bấm **Thêm vào hàng chờ**. Server lưu bản ghi và file vào `engine/queue/<id>/`; giao diện hiển thị tiến độ tải từng file rồi xác nhận đã thêm. Chưa gọi AI ở bước này.
 4. Chọn bản ghi, bấm **Sinh dữ liệu**. Hoặc dùng **Sinh tất cả bài đang chờ** để xử lý lần lượt.
 5. Theo dõi các mốc và log hoạt động trực tiếp. Không dùng phần trăm giả cho tiến trình AI. Có thể tắt tự cuộn để đọc log cũ, chuyển tab, đóng/mở lại trình duyệt mà không dừng worker.
 6. Khi Codex trả kết quả, server kiểm tra dữ liệu, sao chép nguồn sang `songs/<id>/src/`, tạo `song.js`, `score.js`, sao chép audio nếu có và cập nhật catalog. Bài xuất hiện trong **Thư viện** để xem dữ liệu nguồn, nghe bản mẫu và đọc ghi chú đối chiếu.
@@ -48,7 +48,7 @@ File tối đa 128 MB, tối đa 50 file và tổng 512 MB mỗi bài. File đư
 
 Ứng dụng mở ở **Thư viện**. Tìm theo tên bài/nghệ sĩ/phiên bản; lọc các bài đã luyện gần đây hoặc cần đối chiếu. Nút **Chi tiết** mở thông tin, bản nghe và ghi chú nguồn; **Luyện bài** mở trang học. Bài đã luyện có nút **Tiếp tục** và tiến độ của đoạn gần nhất. Nút **Piano tự do** mở đàn mà không cần chọn bài.
 
-Trang học nạp các component riêng trong `presentation/`: thông tin bài, chọn đoạn/tay luyện, điều khiển nghe, cài đặt, trạng thái và bàn phím. Có thể chọn đoạn, luyện nốt cao nhất của mỗi sự kiện theo tay đã chọn, nghe toàn bài/riêng tay, tạm dừng, tiếp tục, kéo vị trí nghe và lặp đoạn. Tay nào chưa có dữ liệu sẽ không xuất hiện như một lựa chọn luyện.
+Trang học nạp các component riêng trong `client/presentation/`: thông tin bài, chọn đoạn/tay luyện, điều khiển nghe, cài đặt, trạng thái và bàn phím. Có thể chọn đoạn, luyện nốt cao nhất của mỗi sự kiện theo tay đã chọn, nghe toàn bài/riêng tay, tạm dừng, tiếp tục, kéo vị trí nghe và lặp đoạn. Tay nào chưa có dữ liệu sẽ không xuất hiện như một lựa chọn luyện.
 
 Bản nghe sử dụng MP3/WAV khi có; nếu bài chưa có audio hoặc file không mở được, bộ phát dùng dữ liệu nốt tổng hợp trên máy. Nút chậm dần cuối bài chỉ xuất hiện khi phiên bản có cấu hình tương ứng. Âm thanh và bàn phím hiển thị đúng/sai, nốt cần đánh và nốt đang phát. Đổi trang dừng âm thanh; khi chuyển tab trình duyệt, bản nghe được tạm dừng.
 
@@ -87,13 +87,13 @@ Prompt cũng hướng dẫn Codex kiểm tra công cụ hiện có và có thể
 
 ```text
 index.html, client/       Giao diện tải file, hàng chờ, tiến trình và thư viện
-server/index.js          HTTP local, upload streaming, SSE, API và static files
-server/queue.js          Lưu job, worker Codex, retry, cancel và log
-server/generation-prompt.js  Hướng dẫn Codex tạo dữ liệu từ nguồn
-server/song-data.js      Kiểm tra dữ liệu và xuất bản vào thư viện
-queue/                   Nguồn tải lên, trạng thái và log từng tác vụ
+engine/index.js          HTTP local, upload streaming, SSE, API và static files
+engine/queue.js          Lưu job, worker Codex, retry, cancel và log
+engine/generation-prompt.js  Hướng dẫn Codex tạo dữ liệu từ nguồn
+engine/song-data.js      Kiểm tra dữ liệu và xuất bản vào thư viện
+engine/queue/            Nguồn tải lên, trạng thái và log từng tác vụ
 songs/                   Catalog và các phiên bản bài đàn
-presentation/            Các component trang học đàn đã tách riêng
+client/presentation/     Các component trang học đàn đã tách riêng
 utils/                   Bàn phím và bộ phát tiếng dùng chung
 ```
 
