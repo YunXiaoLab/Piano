@@ -70,6 +70,14 @@
 .song-component .song-stats dt { font-size: 12px; color: var(--song-muted); }
 .song-component .song-stats dd { margin: 0; font-size: 20px; font-weight: 650; }
 .song-component [hidden] { display: none; }
+.song-component .song-hold-guide { padding: 14px; border: 1px solid #465563; border-radius: 10px; }
+.song-component .song-hold-tiles { display: flex; align-items: end; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.song-component .song-hold-tile { flex: 0 0 76px; display: grid; justify-items: center; gap: 8px; font-size: 12px; }
+.song-component .song-hold-track { position: relative; display: block; width: 40px; background: #465563; border: 1px solid #a6b4c2; border-radius: 6px; overflow: hidden; }
+.song-component .song-hold-tile[aria-current] { color: var(--song-accent); }
+.song-component .song-hold-tile[aria-current] .song-hold-track { background: var(--song-accent); border-color: var(--song-accent); }
+.song-component .song-hold-track > span { position: absolute; inset: 0; background: #253341; transform: scaleY(0); transform-origin: bottom; }
+.song-component .song-hold-tile[aria-current] .song-hold-track > span { transform: scaleY(var(--hold-progress, 0)); }
 @media (max-width: 480px) {
   .song-component { padding: 16px; }
   .song-component button, .song-component select { padding: 9px 10px; }

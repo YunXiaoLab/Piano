@@ -61,13 +61,16 @@ function mount(root) {
     item.voice?.release();
     held.delete(id);
     showHeld();
+    if (![...held.values()].some(other => other.key.midi === item.key.midi)) {
+      root.dispatchEvent(new CustomEvent('piano:release', { bubbles: true, detail: { midi: item.key.midi, cancelled } }));
+    }
     if (!held.size && cancelled) { pendingFocus = false; pendingForce = false; }
     // Không dịch các phím bên dưới ngón tay đang giữ.
     if (!held.size && pendingFocus && followMidi != null) focusNote(followMidi, pendingForce);
   }
 
   function releaseAll() {
-    [...held.keys()].forEach(id => release(id));
+    [...held.keys()].forEach(id => release(id, true));
   }
 
   function syncScroll() {

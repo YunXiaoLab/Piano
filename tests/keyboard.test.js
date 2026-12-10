@@ -36,6 +36,19 @@ function setup() {
 }
 const settled = () => new Promise(resolve => setImmediate(resolve));
 
+test('release events wait for the last input holding a pitch and distinguish interruptions', () => {
+  const { root, keys, send, api } = setup();
+  const releases = []; root.addEventListener('piano:release', event => releases.push(event.detail));
+  send('keydown', 'KeyA');
+  keys[24].dispatchEvent({ type: 'pointerdown', button: 0, pointerId: 1, preventDefault() {} });
+  send('keyup', 'KeyA'); assert.equal(releases.length, 0);
+  keys[24].dispatchEvent({ type: 'pointerup', pointerId: 1 });
+  assert.equal(releases.length, 1); assert.equal(releases[0].midi, 60); assert.equal(releases[0].cancelled, false);
+  send('keydown', 'KeyA'); api.releaseAll();
+  assert.equal(releases.length, 2); assert.equal(releases[1].cancelled, true);
+  send('keyup', 'KeyA'); assert.equal(releases.length, 2);
+});
+
 test('61-key component is mounted once; mouse, touch and computer keys share note events', async () => {
   const { root, api, context, keys, send, played, released } = setup();
   assert.equal(context.PianoKeyboard.mount(root), api); assert.equal(keys.length, 61);

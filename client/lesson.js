@@ -14,17 +14,18 @@
       this.onTitle = options.onTitle || (() => {});
       this.active = false;
       this.loadToken = 0;
-      this.settings = { volume: 85, loop: false, hints: true, 'note-labels': true, rallentando: false, bpm: 80 };
-      try { const saved = JSON.parse(localStorage.getItem('piano.settings.v1') || '{}'); for (const name of ['volume', 'loop', 'hints', 'note-labels']) if (typeof saved[name] === typeof this.settings[name]) this.settings[name] = saved[name]; } catch {}
+      this.settings = { volume: 85, loop: false, hints: true, 'hold-guide': true, 'note-labels': true, rallentando: false, bpm: 80 };
+      try { const saved = JSON.parse(localStorage.getItem('piano.settings.v1') || '{}'); for (const name of ['volume', 'loop', 'hints', 'hold-guide', 'note-labels']) if (typeof saved[name] === typeof this.settings[name]) this.settings[name] = saved[name]; } catch {}
       this.player = new PianoSongPlayer({ onUpdate: state => this.paintPlayback(state), onNotice: message => this.feedback(message), onError: error => { this.stop(); this.error(`Không phát được âm thanh: ${error.message}`); } });
       this.root.addEventListener('click', event => this.handleClick(event));
       this.root.addEventListener('input', event => this.handleSetting(event));
       this.root.addEventListener('change', event => { if (event.target.matches('select[data-setting], input[type="checkbox"][data-setting]')) this.handleSetting(event); });
       this.root.addEventListener('piano:press', event => this.hit(event.detail.midi));
+      this.root.addEventListener('piano:release', event => this.release(event.detail));
       this.root.addEventListener('piano:error', event => this.error(event.detail.message));
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && this.player.state === 'playing') { this.player.pause(); this.feedback('Đã tạm dừng khi chuyển tab. Bấm Tiếp tục để nghe tiếp.'); }
-        if (document.hidden) this.save();
+        if (document.hidden) { this.cancelHold(); this.render(); this.save(); }
       });
       window.addEventListener('pagehide', () => this.save());
     }
@@ -55,8 +56,9 @@
       return this.mountPromise;
     }
     show() { this.active = true; if (this.keyboard) this.render(); }
-    hide() { this.active = false; this.save(); this.player.stop(); PianoAudio.stopAll(); if (this.engine) this.engine.mode = 'practice'; this.keyboard?.setEnabled(false); this.keyboard?.setPlaying([]); this.preview = null; if (this.keyboard) this.render(); }
+    hide() { this.cancelHold(); this.active = false; this.save(); this.player.stop(); PianoAudio.stopAll(); if (this.engine) this.engine.mode = 'practice'; this.keyboard?.setEnabled(false); this.keyboard?.setPlaying([]); this.preview = null; if (this.keyboard) this.render(); }
     async load(id) {
+      this.cancelHold(); this.keyboard?.releaseAll();
       if (this.song?.id === id && this.engine) {
         ++this.loadToken; this.player.stop(); this.preview = null; this.engine.mode = 'practice';
         this.root.querySelector('#lesson-loading').hidden = true;
@@ -123,8 +125,10 @@
       this.setting('bpm').disabled = !this.engine;
       this.setting('loop').disabled = !this.engine;
       this.setting('hints').disabled = !this.engine;
+      this.setting('hold-guide').disabled = !this.engine;
     }
     async freeStandalone() {
+      this.cancelHold();
       this.save(); const token = ++this.loadToken; this.player.stop(); this.keyboard?.setEnabled(false);
       this.root.querySelector('#lesson-loading').hidden = false; this.error('');
       try {
@@ -185,7 +189,9 @@
       }
       if (name === 'seek') { const section = this.engine?.section; if (section) this.player.seek(section.startBeat + Number(input.value) / 1000 * (section.endBeat - section.startBeat)); return; }
       if (!(name in this.settings)) return;
+      if (name === 'bpm' && this.engine?.hold) this.engine.updateHold(performance.now(), this.settings.bpm);
       this.settings[name] = input.type === 'checkbox' ? input.checked : Number(input.value);
+      if (name === 'hold-guide') { this.cancelHold(); this.keyboard.releaseAll(); this.render(); }
       if (name === 'volume') { this.player.setVolume(this.settings.volume / 100); this.text('volume', this.settings.volume); }
       if (name === 'bpm') { this.player.setTempo(this.settings.bpm); this.text('bpm', this.settings.bpm); }
       if (name === 'loop') { this.player.loop = this.settings.loop; if (this.engine) this.engine.loop = this.settings.loop; }
@@ -196,24 +202,74 @@
       this.save();
     }
     stop() {
+      this.cancelHold();
       this.player.stop(); this.keyboard?.releaseAll(); this.preview = null; this.upcomingKey = null;
       if (this.engine) this.engine.mode = 'practice';
       this.keyboard?.setPlaying([]); this.render();
     }
     hit(midi) {
       if (!this.engine || this.engine.mode === 'free') { this.feedback(noteName(midi)); return; }
-      const result = this.engine.hit(midi);
+      this.engine.holdGuide = this.settings['hold-guide'];
+      const result = this.engine.hit(midi, performance.now());
+      if (result.holding) {
+        this.practiced = true;
+        this.feedback(`Giữ ${noteName(midi)} đến khi thanh đầy rồi thả phím.`);
+        this.renderHold(); this.animateHold(); return;
+      }
+      this.applyHitResult(midi, result);
+    }
+    release({ midi, cancelled }) {
+      if (!this.engine?.hold || this.engine.hold.midi !== midi) return;
+      const result = this.engine.release(midi, performance.now(), this.settings.bpm, cancelled);
+      cancelAnimationFrame(this.holdFrame);
+      if (cancelled) { this.render(); this.feedback('Đã ngắt giữ nốt. Nhấn lại để luyện tiếp.'); return; }
+      this.applyHitResult(midi, result);
+    }
+    cancelHold() {
+      cancelAnimationFrame(this.holdFrame);
+      this.engine?.cancelHold();
+    }
+    animateHold() {
+      cancelAnimationFrame(this.holdFrame);
+      if (!this.engine?.hold || !this.active) return;
+      const state = this.engine.updateHold(performance.now(), this.settings.bpm);
+      this.field('hold-progress').value = state.progress * 100;
+      this.field('hold-guide').style.setProperty('--hold-progress', state.progress);
+      const instruction = state.progress >= 1 ? 'Thả phím · Đã giữ đủ!' : `Đang giữ · Còn ${state.remaining.toFixed(1)} giây`;
+      // Chỉ thông báo bằng trình đọc màn hình khi trạng thái thay đổi.
+      const label = this.field('hold-instruction');
+      if (state.progress >= 1) { if (label.textContent !== instruction) label.textContent = instruction; }
+      else if (label.textContent !== 'Đang giữ · Chờ thanh đầy') label.textContent = 'Đang giữ · Chờ thanh đầy';
+      this.text('hold-countdown', instruction);
+      if (state.progress < 1) this.holdFrame = requestAnimationFrame(() => this.animateHold());
+    }
+    renderHold() {
+      const visible = this.engine?.mode === 'practice' && this.settings['hold-guide'] && this.engine.current && !['loading', 'playing', 'paused'].includes(this.player.state);
+      this.field('hold-guide').hidden = !visible;
+      if (!visible) return;
+      const events = this.engine.sequence.slice(this.engine.index, this.engine.index + 6);
+      this.field('hold-tiles').innerHTML = events.map((event, index) => `<div class="song-hold-tile" ${index === 0 ? 'aria-current="step"' : ''}><b>${escape(noteName(event.target))}</b><span class="song-hold-track" style="height:${Math.min(160, Math.max(16, event.durationBeats * 32))}px"><span></span></span><small>${escape(event.durationBeats)} phách</small></div>`).join('');
+      if (!this.engine.hold) {
+        this.field('hold-progress').value = 0;
+        this.field('hold-guide').style.setProperty('--hold-progress', 0);
+        this.text('hold-instruction', `Nhấn và giữ ${noteName(events[0].target)} · ${(events[0].durationBeats * 60 / this.settings.bpm).toFixed(1)} giây`);
+        this.text('hold-countdown', '');
+      }
+    }
+    applyHitResult(midi, result) {
       if (!result.accepted) return;
       this.practiced = true;
       this.render(); this.keyboard.flash(midi, result.correct);
       this.feedback(result.looped ? 'Hoàn thành một lượt. Tiếp tục lặp đoạn!' : result.completed ? 'Hoàn thành đoạn! Bạn có thể luyện lại hoặc chọn đoạn tiếp.' : result.correct ? 'Đúng rồi, tiếp tục nào.' : `Chưa đúng. Nốt cần đánh: ${noteName(this.engine.current.target)}.`);
       this.save();
+      if (result.early) this.feedback('Thả phím hơi sớm. Giữ lại nốt này đến khi thanh đầy nhé.');
     }
     render() {
       if (!this.keyboard) return;
       const engine = this.engine;
       const free = !engine || engine.mode === 'free';
       const listening = ['loading', 'playing', 'paused'].includes(this.player.state);
+      this.renderHold();
       this.keyboard.setEnabled(this.active && !listening);
       if (listening) { this.renderControls(); return; }
       this.keyboard.setPlaying([]);
@@ -259,6 +315,7 @@
     }
     async listen(kind) {
       if (!this.engine) return;
+      this.cancelHold();
       this.player.stop(); this.upcomingKey = null; this.engine.mode = 'listen'; this.keyboard.releaseAll(); this.keyboard.setTargets([]);
       const events = this.engine.events.filter(event => !['left', 'right'].includes(kind) || event.hand === kind);
       const tracks = this.song.audio || {};
@@ -270,6 +327,7 @@
     }
     paintPlayback(state) {
       if (!this.keyboard || !this.engine) return;
+      this.renderHold();
       if (state.state === 'ended') {
         this.engine.mode = 'practice'; this.preview = null; this.render(); this.feedback('Đã nghe xong. Tiếp tục luyện ở vị trí trước khi nghe.'); return;
       }

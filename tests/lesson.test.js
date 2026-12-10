@@ -33,6 +33,41 @@ test('segments preserve notes tied across boundaries, clip durations and keep or
   const engine = new LessonEngine(song, score); engine.setHand('left'); engine.selectSection('end'); assert.equal(engine.sequence.length, 0);
 });
 
+test('hold guide waits for full duration and release, retries early releases and honors tempo changes', () => {
+  const { song, score } = fixture(); const engine = new LessonEngine(song, score);
+  engine.holdGuide = true;
+  assert(engine.hit(67, 0).holding);
+  assert.equal(engine.index, 0); assert.equal(engine.correct, 0);
+  assert.equal(engine.hit(69, 200).accepted, false);
+  assert.equal(engine.release(60, 500, 60).accepted, false);
+  assert.equal(engine.updateHold(1000, 60).remaining, 2);
+  assert(engine.release(67, 1500, 60).early);
+  assert.equal(engine.wrong, 1); assert.equal(engine.index, 0);
+  engine.hit(67, 2000);
+  engine.updateHold(3000, 60); // One beat at 60 BPM, then two at 120 BPM.
+  assert.equal(engine.updateHold(4000, 120).progress, 1);
+  assert.equal(engine.index, 0, 'A repeated pitch still needs a release before advancing');
+  assert(engine.release(67, 4000, 120).correct);
+  assert.equal(engine.index, 1); assert.equal(engine.correct, 1);
+  engine.hit(69, 5000);
+  assert(engine.release(69, 5500, 120).completed);
+  assert.equal(engine.passes, 1);
+});
+
+test('hold cancellation and clipped ties preserve progress without awarding or penalizing a note', () => {
+  const { song, score } = fixture(); const engine = new LessonEngine(song, score);
+  engine.holdGuide = true; engine.selectSection('end'); engine.loop = true;
+  assert.equal(engine.current.durationBeats, 1);
+  engine.hit(67, 0);
+  assert.equal(engine.release(67, 4000, 60, true).accepted, false);
+  assert.equal(engine.correct, 0); assert.equal(engine.wrong, 0); assert.equal(engine.index, 0);
+  engine.hit(67, 5000); engine.move(0); assert.equal(engine.hold, null);
+  engine.hit(67, 6000); assert(engine.release(67, 7000, 60).correct);
+  engine.hit(69, 7000); assert(engine.release(69, 8000, 60).looped);
+  assert.equal(engine.index, 0); assert.equal(engine.passes, 1);
+  engine.hit(67, 8000); engine.setHand('left'); assert.equal(engine.hold, null);
+});
+
 test('looping, hand switching and restoring sessions keep stats and targets consistent', () => {
   const { song, score } = fixture(); const engine = new LessonEngine(song, score);
   engine.loop = true; engine.hit(67); const result = engine.hit(69);

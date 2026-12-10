@@ -14,6 +14,7 @@
       this.hands = [...new Set(score.events.map(event => event.hand))];
       this.hand = this.hands.includes(song.practice?.hand) ? song.practice.hand : this.hands[0];
       this.loop = false;
+      this.holdGuide = false;
       this.selectSection(song.sections[0].id);
     }
     selectSection(id) {
@@ -28,6 +29,7 @@
       this.reset();
     }
     reset() {
+      this.cancelHold();
       this.events = clipEvents(this.score.events, this.section);
       this.sequence = this.events.filter(event => event.hand === this.hand).map(event => ({ ...event, target: Math.max(...event.midi) }));
       this.index = 0;
@@ -38,10 +40,36 @@
     }
     get current() { return this.sequence[this.index] || null; }
     get complete() { return this.sequence.length > 0 && this.index === this.sequence.length; }
-    hit(midi) {
+    hit(midi, now = 0) {
       if (this.mode !== 'practice' || !this.current) return { accepted: false };
+      if (this.hold) return { accepted: false };
       const correct = midi === this.current.target;
       if (!correct) { this.wrong++; return { accepted: true, correct: false, completed: false }; }
+      if (this.holdGuide) {
+        this.hold = { midi, beats: 0, lastTime: now, duration: this.current.durationBeats };
+        return { accepted: true, correct: true, holding: true };
+      }
+      return this.advance();
+    }
+    updateHold(now, bpm) {
+      if (!this.hold) return null;
+      this.hold.beats += Math.max(0, now - this.hold.lastTime) * bpm / 60000;
+      this.hold.lastTime = now;
+      return { progress: Math.min(1, this.hold.beats / this.hold.duration), remaining: Math.max(0, this.hold.duration - this.hold.beats) * 60 / bpm };
+    }
+    release(midi, now, bpm, cancelled = false) {
+      if (!this.hold || this.hold.midi !== midi) return { accepted: false };
+      const state = this.updateHold(now, bpm);
+      this.cancelHold();
+      if (cancelled) return { accepted: false };
+      if (state.progress < 1 - 1e-9) {
+        this.wrong++;
+        return { accepted: true, correct: false, early: true };
+      }
+      return this.advance();
+    }
+    cancelHold() { this.hold = null; }
+    advance() {
       this.correct++;
       this.index++;
       const completed = this.complete;
@@ -52,6 +80,7 @@
       return { accepted: true, correct: true, completed, looped: completed && this.loop };
     }
     move(delta) {
+      this.cancelHold();
       this.mode = 'practice';
       this.index = Math.max(0, Math.min(this.sequence.length, this.index + delta));
     }
