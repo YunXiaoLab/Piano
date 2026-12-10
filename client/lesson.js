@@ -41,7 +41,7 @@
       this.mountPromise = (async () => {
         const names = ['song-info', 'section-selector', 'playback-controls', 'practice-status', 'practice-settings', 'keyboard'];
         const parts = await Promise.all(names.map(async name => {
-          const response = await fetch(PianoSite.url(`client/presentation/${name}.html`));
+          const response = await fetch(PianoSite.url(`client/presentation/${name}.html?v=key-hold-2`));
           if (!response.ok) throw new Error(`Không tải được component ${name}.`);
           const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
           const node = doc.querySelector(name === 'keyboard' ? '[data-piano]' : `[data-component="${name}"]`);
@@ -191,7 +191,7 @@
       if (!(name in this.settings)) return;
       if (name === 'bpm' && this.engine?.hold) this.engine.updateHold(performance.now(), this.settings.bpm);
       this.settings[name] = input.type === 'checkbox' ? input.checked : Number(input.value);
-      if (name === 'hold-guide') { this.cancelHold(); this.keyboard.releaseAll(); this.render(); }
+      if (name === 'hold-guide') { this.cancelHold(); this.keyboard.releaseAll(); this.keyboard.setPlaybackProgress([], 0); this.render(); if (this.player.state === 'paused' && this.preview) this.paintPlayback(this.preview); }
       if (name === 'volume') { this.player.setVolume(this.settings.volume / 100); this.text('volume', this.settings.volume); }
       if (name === 'bpm') { this.player.setTempo(this.settings.bpm); this.text('bpm', this.settings.bpm); }
       if (name === 'loop') { this.player.loop = this.settings.loop; if (this.engine) this.engine.loop = this.settings.loop; }
@@ -321,6 +321,7 @@
       this.keyboard.setEnabled(false); this.keyboard.setTargets([]);
       const active = state.active;
       this.keyboard.setPlaying(state.state === 'playing' ? active.flatMap(event => event.midi) : []);
+      if (this.settings['hold-guide'] && ['playing', 'paused'].includes(state.state)) this.keyboard.setPlaybackProgress(active, state.beat);
       const lead = active.find(event => event.hand === this.engine.hand) || active[0];
       const note = lead ? Math.max(...lead.midi) : null;
       if (note != null) this.keyboard.focusNote(note);

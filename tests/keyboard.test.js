@@ -36,6 +36,24 @@ function setup() {
 }
 const settled = () => new Promise(resolve => setImmediate(resolve));
 
+test('listening fills every sounding key by duration and clears when stopped', () => {
+  const { api, keys } = setup();
+  const events = [{ startBeat: 2, durationBeats: 2, midi: [60, 64] }, { startBeat: 2.5, durationBeats: 1, midi: [61] }];
+  api.setPlaying([60, 64, 61]); api.setPlaybackProgress(events, 3);
+  assert(keys[24].classList.contains('playback-hold'));
+  assert.equal(keys[24].style['--key-hold-progress'], 0.5);
+  assert.equal(keys[28].style['--key-hold-progress'], 0.5);
+  assert.equal(keys[25].style['--key-hold-progress'], 0.5);
+  api.setPlaying([]); api.setPlaybackProgress(events, 3);
+  assert(keys[24].classList.contains('playback-hold'));
+  assert.equal(keys[24].style['--key-hold-progress'], 0.5);
+  api.setPlaying([60, 64]); api.setPlaybackProgress([events[0]], 3.5);
+  assert(!keys[25].classList.contains('playback-hold'));
+  assert.equal(keys[24].style['--key-hold-progress'], 0.75);
+  api.setPlaying([]);
+  assert(keys.every(key => !key.classList.contains('playback-hold')));
+});
+
 test('hold effect fills the actual white or black key and clears on release or cancellation', () => {
   const { api, keys } = setup();
   api.setHoldProgress(60, 0.5);

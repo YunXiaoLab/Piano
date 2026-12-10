@@ -230,7 +230,24 @@ function mount(root) {
       if (target === undefined) { followMidi = null; pendingFocus = false; pendingForce = false; }
       else focusNote(target);
     },
-    setPlaying(notes) { buttons.forEach((button, midi) => button.classList.toggle('playing', notes.includes(midi))); },
+    setPlaying(notes) {
+      buttons.forEach((button, midi) => {
+        const playing = notes.includes(midi);
+        button.classList.toggle('playing', playing);
+        if (!playing) button.classList.remove('playback-hold');
+      });
+    },
+    setPlaybackProgress(events, beat) {
+      const progress = new Map();
+      for (const event of events) {
+        const value = Math.max(0, Math.min(1, (beat - event.startBeat) / event.durationBeats));
+        for (const midi of event.midi) progress.set(midi, Math.max(progress.get(midi) || 0, value));
+      }
+      buttons.forEach((button, midi) => {
+        button.classList.toggle('playback-hold', progress.has(midi));
+        if (progress.has(midi)) button.style.setProperty('--key-hold-progress', progress.get(midi));
+      });
+    },
     setLabels(value) { root.classList.toggle('piano--hide-labels', !value); },
     focusNote,
     flash(midi, correct) {
