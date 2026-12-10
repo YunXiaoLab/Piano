@@ -1,5 +1,20 @@
 # Piano Lab — ứng dụng local
 
+## Host trên GitHub Pages
+
+Phần thư viện, chi tiết bài, học đàn, nghe mẫu và piano tự do chạy được hoàn toàn bằng file tĩnh. Bản trên GitHub Pages tự đọc `songs/catalog.js`, `song.js`, `score.js` và file âm thanh; không gọi API local hay Codex. Mục thêm nhạc và hàng chờ chỉ hiện khi chạy server local. Tiến trình luyện vẫn được lưu trên trình duyệt.
+
+Với repository `YunXiaoLab/Piano` và workflow `.github/workflows/static.yml` đang upload thư mục `.`:
+
+1. Vào repository → **Settings → Pages**.
+2. Trong **Build and deployment → Source**, chọn **GitHub Actions**.
+3. Đưa các thay đổi lên `main`; workflow đã có sẽ tự chạy. Hoặc vào **Actions → Deploy static content to Pages → Run workflow** sau khi code mới đã lên GitHub.
+4. Sau khi job deploy thành công, mở **https://yunxiaolab.github.io/Piano/**.
+
+Không cần `npm start`, cài package hoặc build cho bản Pages. Workflow hiện có có thể giữ nguyên. Các đường dẫn frontend được tính tương đối với thư mục ứng dụng để hoạt động đúng dưới `/Piano/` hoặc domain riêng. Khi đổi catalog/nốt/audio, commit các file trong `songs/` rồi push lên `main` để deploy lại.
+
+Có thể xem hướng dẫn chính thức tại [GitHub Pages với workflow tùy chỉnh](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
 ## Chạy ứng dụng
 
 Cần Node.js 20 trở lên và Codex CLI đã đăng nhập trên máy. Không có dependency npm phải cài thêm.

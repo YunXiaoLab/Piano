@@ -1,6 +1,6 @@
 (function (scope) {
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-  const urlFor = value => '/' + value.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  const urlFor = value => PianoSite.fileUrl(value);
   const noteName = midi => PianoKeys.byMidi[midi]?.name || `MIDI ${midi}`;
   const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   const handNames = { right: 'Tay phải', left: 'Tay trái', unspecified: 'Giai điệu' };
@@ -40,7 +40,7 @@
       this.mountPromise = (async () => {
         const names = ['song-info', 'section-selector', 'playback-controls', 'practice-status', 'practice-settings', 'keyboard'];
         const parts = await Promise.all(names.map(async name => {
-          const response = await fetch(`/presentation/${name}.html`);
+          const response = await fetch(PianoSite.url(`presentation/${name}.html`));
           if (!response.ok) throw new Error(`Không tải được component ${name}.`);
           const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
           const node = doc.querySelector(name === 'keyboard' ? '[data-piano]' : `[data-component="${name}"]`);
@@ -71,9 +71,7 @@
       this.root.querySelector('#lesson-content').hidden = true;
       this.error('');
       try {
-        const [response] = await Promise.all([fetch(`/api/songs/${encodeURIComponent(id)}`), this.mount()]);
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Không tải được bài.');
+        const [data] = await Promise.all([PianoSite.getSong(id), this.mount()]);
         if (token !== this.loadToken) return;
         this.song = data.song; this.score = data.score; this.entry = data.entry; this.freeMode = false;
         this.engine = new PianoLessonCore.LessonEngine(data.song, data.score);

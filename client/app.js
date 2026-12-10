@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-  const fileUrl = value => '/' + value.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  const fileUrl = value => PianoSite.fileUrl(value);
   const statuses = { uploading: 'Đang tải nguồn', queued: 'Chờ sinh dữ liệu', scheduled: 'Đã lên lịch', running: 'Đang sinh dữ liệu', validating: 'Đang kiểm tra', completed: 'Hoàn tất', failed: 'Có lỗi', cancelled: 'Đã hủy', interrupted: 'Bị gián đoạn' };
   const busy = new Set(['scheduled', 'running', 'validating']);
   const jobs = new Map();
@@ -23,10 +23,7 @@
   });
 
   async function api(url, options = {}) {
-    const response = await fetch(url, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Yêu cầu không thành công.');
-    return data;
+    return PianoSite.request(url, options);
   }
   function toast(message, error = false) {
     clearTimeout(toastTimer);
@@ -37,6 +34,7 @@
   }
   function setView(view, updateUrl = true) {
     if (!['import', 'queue', 'library', 'practice'].includes(view)) view = 'library';
+    if (PianoSite.isStatic && ['import', 'queue'].includes(view)) { view = 'library'; history.replaceState(null, '', '#library'); }
     if (document.body.dataset.view === 'practice' && view !== 'practice') lesson.hide();
     const previousView = document.body.dataset.view;
     document.body.dataset.view = view;
@@ -113,7 +111,7 @@
   function uploadFile(job, file, index, onProgress) {
     return new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
-      request.open('PUT', `/api/queue/${job.id}/files/${index}`);
+      request.open('PUT', PianoSite.url(`api/queue/${job.id}/files/${index}`));
       request.upload.onprogress = event => { if (event.lengthComputable) onProgress(event.loaded); };
       request.onabort = () => reject(new Error('Đã hủy tải file.'));
       request.onerror = () => reject(new Error('Mất kết nối trong lúc tải file.'));
@@ -260,13 +258,8 @@
     if (health.available === false) { $('connection-warning').textContent = health.message; $('connection-warning').hidden = false; }
     renderQueue(); renderDetail();
   }
-  const events = location.protocol === 'file:' ? null : new EventSource('/api/events');
-  if (!events) {
-    $('connection-warning').textContent = 'Chạy npm start, sau đó mở http://127.0.0.1:3000 để tải file và gọi Codex CLI.';
-    $('connection-warning').hidden = false;
-    $('cli-state').textContent = 'Cần mở qua server local';
-  }
-  if (events) {
+  function connectQueue() {
+  const events = new EventSource(PianoSite.url('api/events'));
   events.onopen = () => {
     $('live-label').textContent = '● LIVE'; $('live-label').classList.remove('offline');
     if (cli.available !== false) $('connection-warning').hidden = true;
@@ -301,7 +294,7 @@
 
   async function loadLibrary() {
     try {
-      const data = await api('/api/songs'); library = data.songs;
+      const data = await PianoSite.listSongs(); library = data.songs;
       $('library-count').textContent = library.length;
       renderLibrary();
       if (data.errors.length) toast(`${data.errors.length} bản ghi thư viện cần kiểm tra lại dữ liệu.`, true);
@@ -319,7 +312,7 @@
       const percent = saved?.total ? Math.min(100, Math.round(saved.index / saved.total * 100)) : 0;
       const resume = saved?.index > 0 && saved.index < saved.total;
       return `<article class="song-card"><div class="song-art" aria-hidden="true">♫</div><h2>${escape(item.title)}</h2><p>${escape(item.artist || 'Chưa có nghệ sĩ')}</p><p class="variant">${escape(item.variant)}</p><p class="song-review-tag">${item.song.review?.status === 'reviewed' ? '✓ Đã đối chiếu' : '○ Có ghi chú cần đối chiếu'}</p>${saved ? `<div class="song-card-progress" aria-label="Tiến độ ${percent}%"><span style="width:${percent}%"></span></div><span class="song-card-last">${saved.index} / ${saved.total} nốt của đoạn gần nhất · ${new Date(saved.updatedAt).toLocaleDateString('vi-VN')}</span>` : ''}<div class="song-card-footer"><span>${escape(item.song.defaultBpm)} BPM</span><div class="song-card-actions"><button class="button secondary" type="button" data-song="${escape(item.id)}" aria-label="Chi tiết ${escape(item.title)}">Chi tiết</button><button class="button primary" type="button" data-learn="${escape(item.id)}">${resume ? 'Tiếp tục' : 'Luyện bài'} →</button></div></div></article>`;
-    }).join('') || '<div class="empty-state"><strong>Chưa tìm thấy bài phù hợp.</strong><p>Thử đổi bộ lọc hoặc thêm một bài mới.</p><button class="button primary library-empty-action" type="button" data-library-action="import">Thêm nhạc ＋</button></div>';
+    }).join('') || `<div class="empty-state"><strong>Chưa tìm thấy bài phù hợp.</strong><p>Thử đổi từ khóa hoặc bộ lọc.</p>${PianoSite.isStatic ? '' : '<button class="button primary library-empty-action" type="button" data-library-action="import">Thêm nhạc ＋</button>'}</div>`;
   }
   $('library-search').addEventListener('input', renderLibrary);
   $('library-filter').addEventListener('change', renderLibrary);
@@ -330,7 +323,7 @@
   });
   async function openSong(id) {
     try {
-      const { song, score, entry } = await api(`/api/songs/${encodeURIComponent(id)}`);
+      const { song, score, entry } = await PianoSite.getSong(id);
       const tracks = Object.entries(song.audio || {});
       $('song-preview').innerHTML = `<h1>${escape(song.title)}</h1><p>${escape(song.artist)} · ${escape(song.variant)}</p><div class="preview-stats"><span>${song.defaultBpm} BPM</span><span>${score.events.length} sự kiện nốt</span><span>${song.sections.length} đoạn luyện</span></div>${tracks.map(([key, track]) => `<div class="preview-track"><label>${escape(track.label || key)}</label><audio controls preload="none" src="${fileUrl(entry.directory + track.file)}"></audio></div>`).join('') || '<p>Phiên bản này chưa có file nghe mẫu.</p>'}<h2 style="margin-top:22px">Ghi chú đối chiếu</h2><p>${song.review?.status === 'reviewed' ? 'Đã đối chiếu' : 'Cần đối chiếu với phổ nhạc'}</p><ul>${(song.review?.notes || []).map(note => `<li class="review-note">${escape(note)}</li>`).join('')}</ul><h2>Phổ nhạc gốc</h2>${(song.source?.files || []).map(file => `<a class="preview-source" href="${fileUrl(entry.directory + file)}" target="_blank" rel="noopener">↗ ${escape(file.split('/').pop())}</a>`).join('') || '<p>Chưa có phổ nhạc gốc.</p>'}`;
       const start = document.createElement('div'); start.className = 'preview-start';
@@ -346,6 +339,19 @@
   $('close-dialog').addEventListener('click', () => $('song-dialog').close());
   $('song-dialog').addEventListener('close', stopPreview);
   $('song-dialog').addEventListener('click', event => { if (event.target === $('song-dialog')) { const rect = event.target.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) event.target.close(); } });
-  route();
-  if (document.body.dataset.view !== 'library') loadLibrary();
+  PianoSite.ready().then(runtime => {
+    if (runtime.mode === 'static') {
+      document.body.classList.add('static-site');
+      $('cli-state').textContent = '● Học đàn trực tuyến';
+      $('cli-state').className = 'cli-state ready';
+      $('connection-warning').hidden = true;
+      document.querySelector('.sidebar-bottom').innerHTML = '<span class="local-light"></span> Thư viện học đàn<small>Tiến trình lưu trên trình duyệt này.</small>';
+    } else {
+      document.querySelectorAll('[data-local-only]').forEach(element => { element.hidden = false; });
+      setHealth(runtime.cli);
+      connectQueue();
+    }
+    route();
+    if (document.body.dataset.view !== 'library') loadLibrary();
+  }).catch(error => { $('connection-warning').textContent = error.message; $('connection-warning').hidden = false; });
 })();

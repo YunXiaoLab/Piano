@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Piano Lab · Thêm nhạc</title>
+  <title>Piano Lab · Thư viện</title>
   <link rel="stylesheet" href="client/app.css">
   <link rel="stylesheet" href="presentation/song-components.css">
   <link rel="stylesheet" href="presentation/keyboard.css">
@@ -15,30 +15,31 @@
   <script src="utils/song-player.js" defer></script>
   <script src="presentation/keyboard.js" defer></script>
   <script src="client/practice-store.js" defer></script>
+  <script src="client/site.js" defer></script>
   <script src="client/lesson.js" defer></script>
   <script src="client/app.js" defer></script>
 </head>
-<body data-view="import">
+<body data-view="library">
   <aside class="sidebar">
-    <a class="brand" href="/" aria-label="Piano Lab"><span class="brand-icon">▥</span><span>piano<span class="brand-dot">.</span>lab<small>GÓC NHẠC CỦA BẠN</small></span></a>
+    <a class="brand" href="./" aria-label="Piano Lab"><span class="brand-icon">▥</span><span>piano<span class="brand-dot">.</span>lab<small>GÓC NHẠC CỦA BẠN</small></span></a>
     <div class="nav-label">KHÔNG GIAN LÀM NHẠC</div>
     <nav aria-label="Điều hướng chính">
-      <button data-view="library"><span>▦</span>Thư viện bài hát <b id="library-count">3</b></button>
+      <button class="active" data-view="library"><span>▦</span>Thư viện bài hát <b id="library-count">3</b></button>
       <button data-view="practice"><span>♬</span>Học đàn</button>
-      <button class="active" data-view="import"><span>＋</span>Thêm nhạc</button>
-      <button data-view="queue"><span>≋</span>Hàng chờ <b id="queue-count">0</b></button>
+      <button data-view="import" data-local-only hidden><span>＋</span>Thêm nhạc</button>
+      <button data-view="queue" data-local-only hidden><span>≋</span>Hàng chờ <b id="queue-count">0</b></button>
     </nav>
     <div class="sidebar-bottom"><span class="local-light"></span> Chạy trên máy của bạn<small>File nguồn và dữ liệu lưu tại đây.</small></div>
   </aside>
   <main>
-    <header class="topbar"><div>Piano Lab <span>/</span> <b id="breadcrumb">Thêm nhạc</b></div><span class="cli-state" id="cli-state">Đang kết nối…</span></header>
+    <header class="topbar"><div>Piano Lab <span>/</span> <b id="breadcrumb">Thư viện</b></div><span class="cli-state" id="cli-state">Đang tải thư viện…</span></header>
     <div id="connection-warning" class="banner" role="alert" hidden></div>
     <section class="page-heading">
-      <div><span class="eyebrow">TỪ PHỔ NHẠC ĐẾN PHÍM ĐÀN</span><h1 id="page-title">Thêm một bài nhạc mới</h1><p id="page-description">Đưa bản nhạc của bạn vào đây. Để Codex chuẩn bị phần còn lại.</p></div>
-      <button class="button secondary" id="generate-all" type="button" disabled>Sinh tất cả bài đang chờ <span>↗</span></button>
+      <div><span class="eyebrow">TỪ PHỔ NHẠC ĐẾN PHÍM ĐÀN</span><h1 id="page-title">Những bài nhạc của bạn</h1><p id="page-description">Mỗi phiên bản là một cách mới để bắt đầu luyện tập.</p></div>
+      <button class="button secondary" id="generate-all" type="button" disabled hidden>Sinh tất cả bài đang chờ <span>↗</span></button>
     </section>
 
-    <section class="workbench" id="workbench">
+    <section class="workbench" id="workbench" hidden>
       <form class="panel upload-panel" id="import-form">
         <div class="panel-title"><span class="step-number">01</span><div><h2>Thêm file nguồn</h2><p>Một lần tải lên tương ứng một phiên bản bài hát.</p></div></div>
         <input type="file" id="source-files" accept=".pdf,.png,.jpg,.jpeg,.webp,.mid,.midi,.musicxml,.xml,.mxl,.mp3,.wav,.flac,.m4a" multiple hidden>
@@ -80,7 +81,7 @@
       </section>
     </section>
 
-    <section id="library-view" hidden>
+    <section id="library-view">
       <div class="library-toolbar">
         <label><span>Tìm bài</span><input type="search" id="library-search" placeholder="Tên bài hoặc nghệ sĩ…"></label>
         <label class="library-filter-label"><span>Lọc</span><select id="library-filter"><option value="all">Tất cả phiên bản</option><option value="recent">Đã luyện gần đây</option><option value="review">Cần đối chiếu</option></select></label>
